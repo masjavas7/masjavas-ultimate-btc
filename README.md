@@ -1,64 +1,91 @@
 # MASJAVAS ULTIMATE BTC — All-in-One
 
-Indikator keputusan Bitcoin satu paket untuk TradingView, ditulis dalam Pine Script v6.
-Satu script menggantikan tumpukan indikator: tren, struktur, Pivot, volume, VWAP,
-multi-timeframe, dan satu kotak keputusan yang menjelaskan maksudnya sendiri.
+Indikator keputusan Bitcoin Pine Script v6 untuk TradingView. Satu paket:
+tren, struktur, Pivot otomatis mengikuti timeframe, volume + rata-rata 20,
+VWAP, multi-timeframe, skor ternormalisasi, dashboard 3 kolom berketerangan,
+keputusan bertingkat WATCH / SIAP / BUY / SELL, kapitulasi/euforia, dan
+rencana entry / STOP LOSS / TAKE PROFIT + ukuran posisi.
 
-## Fitur
+> Alat bantu analisis, bukan nasihat keuangan dan bukan janji profit.
+> Uji dulu sebelum dipakai mengambil keputusan uang nyata.
 
-- **Dashboard 3 kolom**: nama, nilai, dan keterangan maksudnya dalam bahasa sederhana.
-  Tinggal baca kolom kanan untuk tahu artinya.
-- **Keputusan bertingkat**: WATCH NAIK/TURUN (pantau, belum masuk),
-  SIAP BUY/SELL (zona murah/mahal terukur, siap bertahap),
-  BUY/SELL (tren terkonfirmasi penuh).
-- **Pivot otomatis mengikuti timeframe**: intraday memakai Pivot harian,
-  harian memakai mingguan, mingguan memakai bulanan. R1/R2/R3 dan S1/S2/S3
-  berangka harga.
-- **Tren**: EMA 20/50/200, SuperTrend, BOS/CHoCH, premium/discount.
-- **Volume**: volume sekarang dan rata-rata 20 dalam angka BTC besar,
-  kekuatan volume, OBV, VWAP harian/mingguan.
-- **Skor ternormalisasi** dengan alasan penahan keputusan yang eksplisit.
-- **Kapitulasi/Euforia**: hitungan 5 tanda penjual/pembeli habis (BUY n/5, SELL n/5),
-  muncul pada 4/5 di zona SIAP.
-- **Rencana trade**: garis entry, STOP LOSS, TAKE PROFIT berlabel BUY/SELL,
-  ukuran posisi dari modal dan risiko persen.
-- **Real-time saja**: tanda dan label hanya 30 bar terakhir, masa lalu tidak
-  memenuhi grafik. Ringan di semua timeframe 5 menit sampai 1 hari
-  (menghitung 1.200 bar terakhir).
+## File
+
+- `MASJAVAS-ULTIMATE-BTC.pine` — indikator utama (v50).
+- `MASJAVAS-ULTIMATE-BTC-STRATEGY.pine` — strategi pendamping untuk backtest
+  di Strategy Tester, logika sinyal sama dengan indikator.
 
 ## Cara pasang
 
-1. Buka chart TradingView, misalnya `BINANCE:BTCUSDT`.
-2. Buka **Pine Editor** di panel bawah chart.
-3. Hapus isi editor, tempel **seluruh** isi file `MASJAVAS-ULTIMATE-BTC.pine`.
-4. Klik **Save**, beri nama `MASJAVAS ULTIMATE BTC`.
-5. Klik **Add to chart**.
-6. Preset bawaan **Bersih** dan Pivot **Otomatis** — tidak perlu diubah.
-   Preset lain (Trader, Smart Money, Lengkap, Manual) tersedia di pengaturan.
+1. Buka chart TradingView (mis. `BINANCE:BTCUSDT`).
+2. Buka Pine Editor, hapus isi editor, tempel seluruh isi file `.pine`.
+3. Klik **Save**, beri nama `MASJAVAS ULTIMATE BTC`, lalu **Add to chart**.
+4. Preset bawaan **Bersih** dan Pivot **Otomatis** — tidak perlu diubah.
 
-Catatan: akun TradingView Basic hanya punya 1 slot script tersimpan,
-jadi script lama bisa tergantikan. Cadangkan dulu bila perlu.
-Memasang script sendiri bisa di akun gratis; yang terkunci paket berbayar
-hanya menerbitkan ke katalog publik TradingView.
+Catatan: akun Basic hanya punya 1 slot script tersimpan, jadi script lama
+di akun tujuan bisa tergantikan. Script menghitung 1.200 bar terakhir
+(`calc_bars_count=1200`) agar ringan di semua timeframe 5 menit s.d. 1 hari.
 
-## Cara baca
+## Cara membaca dashboard
 
-- **KEPUTUSAN** adalah baris utama. WATCH berarti pantau, jangan kejar.
-  SIAP berarti harga di zona murah/mahal terukur, siapkan masuk bertahap.
-  BUY/SELL berarti tren, timeframe besar, skor, dan lokasi searah.
-- **Skor/Alasan**: 60 ke atas kuat naik, 40 ke bawah kuat turun,
-  di tengah masih ragu. Alasan di samping skor adalah penahan keputusannya.
-- **Trigger/Pivot**: harga di atas Pivot bias naik, di bawah Pivot bias turun.
-  Angka trigger adalah target/support berikutnya.
-- **Kapitulasi/Euforia**: belum 4/5 berarti tanda belum muncul.
-  Rasa takut ekstrem adalah syarat lokasi, bukan perintah masuk;
-  masuk bertahap dan hormati stop loss.
-- **Sinyal terakhir** adalah riwayat, bukan perintah sekarang.
+Dashboard 3 kolom: **nama | nilai | keterangan maksudnya**.
 
-## Peringatan
+- **KEPUTUSAN** — BUY/SELL = terkonfirmasi; SIAP BUY/SELL = zona murah/mahal,
+  siap bertahap; WATCH NAIK/TURUN = pantau, belum masuk / jangan kejar.
+- **Skor / Alasan** — 60+ kuat naik, 40- kuat turun, tengah masih ragu.
+- **Trigger / Pivot** — di atas Pivot bias naik, di bawah bias turun.
+- **Volume sekarang vs Rata-rata 20** — angka BTC mutlak, bukan hanya rasio.
+- **Kapitulasi/Euforia** — hitungan 5 tanda; 4/5 = tanda muncul.
+- **Sinyal terakhir** — riwayat, bukan perintah sekarang.
 
-Ini alat bantu keputusan, **bukan nasihat keuangan dan bukan janji profit**.
-Indikator sebagus apa pun tidak membuat seseorang otomatis menjadi trader
-profesional; uji dulu dengan paper trading dan catat hasilnya sebelum
-memakai uang nyata. Selalu pakai stop loss dan ukuran posisi yang sanggup
-kamu tanggung risikonya.
+## Baru di v50
+
+- **Smart merging label level**: label Pivot / PDH / PDL / PWH / PWL / VWAP
+  yang berdekatan (≤0,25 ATR) digabung jadi satu label, mis. `R1+PDH`.
+  Chart lebih bersih, tabel tidak berubah struktur.
+- **Dedup sinyal**: satu keadaan = satu sinyal/alert, tidak berulang tiap
+  bar; sinyal yang tertahan rem tetap muncul sekali begitu rem lepas.
+- **Rem anti-overtrading**: jeda 10 bar searah sesudah STOP LOSS KENA dan
+  filter chop volume sepi (<0,5× rata-rata). Alasannya tampil terbaca di
+  dashboard: “Jeda sesudah stop loss” / “Diam: volume sepi, jangan kejar”.
+  Keduanya bisa diatur di grup Sinyal & Skor.
+- **Pita VWAP harian ±1 simpangan baku**: zona mahal/murah terukur.
+
+## Backtest (strategi pendamping)
+
+Metode: pasang `MASJAVAS-ULTIMATE-BTC-STRATEGY.pine` di Pine Editor
+(sementara menggantikan slot bila akun Basic), Add to chart, baca
+Strategy Tester. Fee 0,04% per transaksi + slippage 100 tick, modal awal
+10.000 USDT, risiko 1% per sinyal penuh, SIAP masuk setengah ukuran,
+SL 1,5×ATR, TP 2× risiko, cooldown + filter chop sama dengan indikator.
+Data 1.200 bar terakhir pada timeframe yang diuji.
+
+Hasil terukur 23 Des 2026 di Strategy Tester (BINANCE:BTCUSDT, 1.200 bar):
+
+| Metrik | 4 jam (6 Jun–23 Des 2026) | 1 hari (11 Sep 2023–23 Des 2026) |
+|---|---|---|
+| Net profit | +967,19 USDT (+9,67%) | +803,70 USDT (+8,04%) |
+| Win rate | 42,86% (18/42) | 36,54% (19/52) |
+| Total trades | 42 | 52 |
+| Profit factor | 1,51 | 1,408 |
+| Max drawdown | 556,52 USDT (5,00%) | 481,49 USDT (4,81%) |
+
+Backtest masa lalu tidak menjamin hasil masa depan.
+
+## Referensi & lisensi
+
+Ide perbaikan v50 dipelajari dari repo publik berikut. **Tidak ada kode
+asing yang disalin**; semua kode di repo ini ditulis sendiri. Konsep umum
+(smart merging, dedup, cooldown, file strategi pendamping) diimplementasikan
+ulang dari nol.
+
+- [awesome-pinescript](https://github.com/pAulseperformance/awesome-pinescript) — MIT (daftar kurasi; script tertaut lisensinya masing-masing)
+- [everget/tradingview-pinescript-indicators](https://github.com/everget/tradingview-pinescript-indicators) — GPL-3.0 (konsep saja, kode tidak disalin)
+- [pinecoders/pine-utils](https://github.com/pinecoders/pine-utils) — GPL-3.0 (konsep saja)
+- [Ahmed-GoCode/Quant-Edge-Indicators](https://github.com/Ahmed-GoCode/Quant-Edge-Indicators) — MPL-2.0 (konsep saja)
+- [kxngHADES/SMC-Marking](https://github.com/kxngHADES/SMC-Marking) — tanpa lisensi jelas (konsep saja, kode tidak disalin)
+- [sergheydimitroglo-arch/anchored-session-vwap](https://github.com/sergheydimitroglo-arch/anchored-session-vwap) — MIT (ide file strategi pendamping + pita VWAP)
+- [jayadevrana/free-pine-script-indicators](https://github.com/jayadevrana/free-pine-script-indicators) — MPL-2.0 (standar backtest jujur termasuk biaya)
+- [systemic-quant/VwapSupertrend-mtf-indicator](https://github.com/systemic-quant/VwapSupertrend-mtf-indicator) — GPL-3.0 (ide rem anti-overtrading)
+- [mehmeterenyasar/tradingview-key-levels-indicator](https://github.com/mehmeterenyasar/tradingview-key-levels-indicator) — tanpa lisensi jelas (ide smart merging level)
+- [PyneSys/pynecore](https://github.com/PyneSys/pynecore) — Apache-2.0 (belum dipakai; backtest cukup lewat Strategy Tester)
