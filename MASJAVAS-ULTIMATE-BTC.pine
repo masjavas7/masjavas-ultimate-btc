@@ -4,6 +4,8 @@
 // Indikator keputusan Bitcoin: tren, struktur, Pivot otomatis,
 // volume + rata-rata 20, VWAP, MTF, skor ternormalisasi,
 // sinyal BUY/SELL terkonfirmasi + rencana SL/TP.
+// v50: smart merging label level, dedup sinyal, rem anti-overtrading
+// (cooldown sesudah stop loss + filter chop volume sepi), pita VWAP ±1 SD.
 //
 // Mode tampilan (preset):
 //   Bersih      = EMA, SuperTrend, Pivot, VWAP, volume, dashboard
@@ -67,6 +69,8 @@ minScore  = input.int(60, "Skor minimum sinyal (0-100)", minval=50, maxval=95, g
 adxMin    = input.int(20, "ADX minimum sinyal tren", minval=5, maxval=50, group=grpSignal)
 rsiLen    = input.int(14, "RSI length", minval=2, group=grpSignal)
 inDiv     = input.bool(true, "Label divergensi (RSI/MACD/WaveTrend)", group=grpSignal)
+cooldownBars = input.int(10, "Jeda sesudah STOP LOSS KENA (bar, arah sama)", minval=0, maxval=100, group=grpSignal, tooltip="Rem anti-overtrading: sinyal searah ditahan sekian bar sesudah stop loss kena. Alasannya tampil di dashboard.")
+chopVolRatio = input.float(0.5, "Filter chop: volume di bawah x rata-rata = diam", minval=0.0, maxval=2.0, step=0.1, group=grpSignal, tooltip="Bila volume bar terkonfirmasi di bawah rasio ini, sinyal penuh ditahan dan dashboard menulis alasannya.")
 
 // ── 7. Risiko ──────────────────────────────────────────────────────
 grpRisk = "7. Risiko (label rencana)"
@@ -277,29 +281,6 @@ plot(showCamarilla ? camS3 : na, "Cam S3", color.new(color.aqua, 40), 1, plot.st
 
 f_levelLabel(y, txt, bg, fg) =>
     label.new(bar_index + 1, y, txt + "  " + str.tostring(math.round(y), "#,###"), style=label.style_label_left, color=bg, textcolor=fg, size=size.normal)
-var label lblR3 = na
-var label lblR2 = na
-var label lblR1 = na
-var label lblP = na
-var label lblS1 = na
-var label lblS2 = na
-var label lblS3 = na
-if showPivots and barstate.islast
-    label.delete(lblR3)
-    label.delete(lblR2)
-    label.delete(lblR1)
-    label.delete(lblP)
-    label.delete(lblS1)
-    label.delete(lblS2)
-    label.delete(lblS3)
-    lblR3 := f_levelLabel(r3, "R3", color.new(color.red, 0), color.white)
-    lblR2 := f_levelLabel(r2, "R2", color.new(color.red, 25), color.white)
-    lblR1 := f_levelLabel(r1, "R1", color.new(color.orange, 0), color.black)
-    lblP := f_levelLabel(pivotP, "P", color.new(color.white, 0), color.black)
-    lblS1 := f_levelLabel(s1, "S1", color.new(color.teal, 0), color.white)
-    lblS2 := f_levelLabel(s2, "S2", color.new(color.lime, 25), color.black)
-    lblS3 := f_levelLabel(s3, "S3", color.new(color.lime, 0), color.black)
-
 // ═══ VOLUME & VWAP ═════════════════════════════════════════════════
 volNow = nz(volume)
 volMA = ta.sma(volNow, 20)
@@ -311,16 +292,19 @@ f_fmtVol(v) =>
     str.tostring(v, "#,###.##")
 
 var float cumPVD = 0.0
+var float cumPV2D = 0.0
 var float cumVolD = 0.0
 var float cumPVW = 0.0
 var float cumVolW = 0.0
 if timeframe.change("D")
     cumPVD := 0.0
+    cumPV2D := 0.0
     cumVolD := 0.0
 if timeframe.change("W")
     cumPVW := 0.0
     cumVolW := 0.0
 cumPVD += hlc3 * volNow
+cumPV2D += hlc3 * hlc3 * volNow
 cumVolD += volNow
 cumPVW += hlc3 * volNow
 cumVolW += volNow
@@ -328,7 +312,64 @@ cumVolW += volNow
 vwapD = timeframe.isintraday and cumVolD > 0 ? cumPVD / cumVolD : na
 vwapW = (timeframe.isintraday or timeframe.isdaily) and cumVolW > 0 ? cumPVW / cumVolW : na
 plot(showVWAP ? vwapD : na, "VWAP Harian", color.new(color.yellow, 0), 1)
+// Pita VWAP harian ±1 simpangan baku (v50): zona mahal/murah terukur
+vwapVarD = cumVolD > 0 and not na(vwapD) ? math.max(cumPV2D / cumVolD - vwapD * vwapD, 0) : na
+vwapSdD = na(vwapVarD) ? na : math.sqrt(vwapVarD)
+plot(showVWAP and not na(vwapSdD) ? vwapD + vwapSdD : na, "VWAP +1 SD", color.new(color.yellow, 55), 1)
+plot(showVWAP and not na(vwapSdD) ? vwapD - vwapSdD : na, "VWAP -1 SD", color.new(color.yellow, 55), 1)
 plot(showVWAP ? vwapW : na, "VWAP Mingguan", color.new(color.fuchsia, 0), 1)
+
+// Smart merging (v50): label level yang berdekatan (<=0.25 ATR) digabung
+// jadi satu label, mis. "R1+PDH 50,201". Hanya di bar terakhir, murah.
+var array<label> levelLabels = array.new<label>()
+f_addLevel(names, values, cols, txt, y, col) =>
+    if not na(y)
+        array.push(names, txt)
+        array.push(values, y)
+        array.push(cols, col)
+if barstate.islast
+    for lb in levelLabels
+        label.delete(lb)
+    array.clear(levelLabels)
+    lvlNames = array.new<string>()
+    lvlVals = array.new<float>()
+    lvlCols = array.new<color>()
+    if showPivots
+        f_addLevel(lvlNames, lvlVals, lvlCols, "R3", r3, color.new(color.red, 0))
+        f_addLevel(lvlNames, lvlVals, lvlCols, "R2", r2, color.new(color.red, 25))
+        f_addLevel(lvlNames, lvlVals, lvlCols, "R1", r1, color.new(color.orange, 0))
+        f_addLevel(lvlNames, lvlVals, lvlCols, "P", pivotP, color.new(color.white, 0))
+        f_addLevel(lvlNames, lvlVals, lvlCols, "S1", s1, color.new(color.teal, 0))
+        f_addLevel(lvlNames, lvlVals, lvlCols, "S2", s2, color.new(color.lime, 25))
+        f_addLevel(lvlNames, lvlVals, lvlCols, "S3", s3, color.new(color.lime, 0))
+    if showPrevLevels
+        f_addLevel(lvlNames, lvlVals, lvlCols, "PDH", pdh, color.new(color.red, 35))
+        f_addLevel(lvlNames, lvlVals, lvlCols, "PDL", pdl, color.new(color.lime, 35))
+        f_addLevel(lvlNames, lvlVals, lvlCols, "PWH", pwh, color.new(color.red, 15))
+        f_addLevel(lvlNames, lvlVals, lvlCols, "PWL", pwl, color.new(color.lime, 15))
+    if showVWAP
+        f_addLevel(lvlNames, lvlVals, lvlCols, "VWAP-D", vwapD, color.new(color.yellow, 0))
+        f_addLevel(lvlNames, lvlVals, lvlCols, "VWAP-W", vwapW, color.new(color.fuchsia, 0))
+    mergeTol = atrVal * 0.25
+    lvlUsed = array.new<bool>(array.size(lvlVals), false)
+    if array.size(lvlVals) > 0
+        for i = 0 to array.size(lvlVals) - 1
+            if not array.get(lvlUsed, i)
+                array.set(lvlUsed, i, true)
+                grpTxt = array.get(lvlNames, i)
+                grpSum = array.get(lvlVals, i)
+                grpCnt = 1
+                if i + 1 <= array.size(lvlVals) - 1
+                    for j = i + 1 to array.size(lvlVals) - 1
+                        if not array.get(lvlUsed, j) and math.abs(array.get(lvlVals, j) - array.get(lvlVals, i)) <= mergeTol
+                            array.set(lvlUsed, j, true)
+                            grpTxt := grpTxt + "+" + array.get(lvlNames, j)
+                            grpSum += array.get(lvlVals, j)
+                            grpCnt += 1
+                grpY = grpSum / grpCnt
+                grpCol = array.get(lvlCols, i)
+                array.push(levelLabels, f_levelLabel(grpY, grpTxt, grpCol, grpCol == color.new(color.white, 0) or grpCol == color.new(color.orange, 0) or grpCol == color.new(color.yellow, 0) or grpCol == color.new(color.lime, 25) or grpCol == color.new(color.lime, 35) or grpCol == color.new(color.lime, 15) ? color.black : color.white))
+
 
 // Batang volume 60 bar + garis kuning rata-rata 20 di bawah chart.
 // Digambar ulang saat bar baru atau volume bar berjalan berubah >2%.
@@ -402,22 +443,10 @@ plot(showZone ? rangeMid : na, "EQ Premium/Discount", color.new(color.gray, 0), 
 plot(showZone and showFibZone ? fib618 : na, "Fib 0.618", color.new(color.aqua, 30), 1, plot.style_stepline)
 plot(showZone and showFibZone ? fib786 : na, "Fib 0.786", color.new(color.blue, 30), 1, plot.style_stepline)
 
-var label lblPDH = na
-var label lblPDL = na
-var label lblPWH = na
-var label lblPWL = na
+// Label PDH/PDL/PWH/PWL kini ikut smart merging di atas (v50).
 var label lblZone = na
 if barstate.islast
-    label.delete(lblPDH)
-    label.delete(lblPDL)
-    label.delete(lblPWH)
-    label.delete(lblPWL)
     label.delete(lblZone)
-    if showPrevLevels and showPrevLabels
-        lblPDH := f_levelLabel(pdh, "PDH", color.new(color.red, 35), color.white)
-        lblPDL := f_levelLabel(pdl, "PDL", color.new(color.lime, 35), color.black)
-        lblPWH := f_levelLabel(pwh, "PWH", color.new(color.red, 15), color.white)
-        lblPWL := f_levelLabel(pwl, "PWL", color.new(color.lime, 15), color.black)
     if showZone and showZoneLabel
         lblZone := f_levelLabel(rangeMid, zoneName + " EQ", color.new(color.gray, 0), color.white)
 
@@ -514,8 +543,23 @@ buyState = trendBull and mtfBull and score >= minScore and adxVal >= adxMin and 
 sellState = trendBear and mtfBear and score <= 100 - minScore and adxVal >= adxMin and sellLocationOk
 var int lastSignalBar = -1000
 var string lastSignalText = "-"
-buySignal = showSignals and barstate.isconfirmed and buyState and not buyState[1] and bar_index - lastSignalBar >= 5
-sellSignal = showSignals and barstate.isconfirmed and sellState and not sellState[1] and bar_index - lastSignalBar >= 5
+// Rem anti-overtrading (v50): cooldown sesudah STOP LOSS KENA (diisi di
+// bagian rencana) + filter chop volume sepi. Sinyal yang tertahan tidak
+// hilang: begitu rem lepas dan keadaan masih berlaku, sinyal tetap muncul
+// sekali (dedup: satu keadaan = satu sinyal, tidak berulang tiap bar).
+var int lastSlBar = -1000
+var int lastSlDir = 0
+cooldownBuy = lastSlDir == 1 and bar_index - lastSlBar <= cooldownBars
+cooldownSell = lastSlDir == -1 and bar_index - lastSlBar <= cooldownBars
+chopOn = chopVolRatio > 0 and volRatio < chopVolRatio
+blockedBuy = cooldownBuy or chopOn
+blockedSell = cooldownSell or chopOn
+var bool buyWasBlocked = false
+var bool sellWasBlocked = false
+buySignal = showSignals and barstate.isconfirmed and buyState and not blockedBuy and (not buyState[1] or buyWasBlocked) and bar_index - lastSignalBar >= 5
+sellSignal = showSignals and barstate.isconfirmed and sellState and not blockedSell and (not sellState[1] or sellWasBlocked) and bar_index - lastSignalBar >= 5
+buyWasBlocked := buyState and blockedBuy and not buySignal
+sellWasBlocked := sellState and blockedSell and not sellSignal
 // SIAP BUY/SELL: jenjang awal di lokasi murah/mahal terukur, sebelum konfirmasi penuh
 var int barsSinceBullDiv = 9999
 var int barsSinceBearDiv = 9999
@@ -529,8 +573,14 @@ bullDivRecent = barsSinceBullDiv <= 10
 bearDivRecent = barsSinceBearDiv <= 10
 siapBuyState = not buyState and zoneName == "DISCOUNT" and close <= s1 + atrVal * 0.5 and (rsi <= 40 or bullDivRecent) and score > score[3]
 siapSellState = not sellState and zoneName == "PREMIUM" and close >= r1 - atrVal * 0.5 and (rsi >= 60 or bearDivRecent) and score < score[3]
-siapBuySignal = showSignals and barstate.isconfirmed and siapBuyState and not siapBuyState[1]
-siapSellSignal = showSignals and barstate.isconfirmed and siapSellState and not siapSellState[1]
+var int lastSiapBuyBar = -1000
+var int lastSiapSellBar = -1000
+siapBuySignal = showSignals and barstate.isconfirmed and siapBuyState and not siapBuyState[1] and not cooldownBuy and bar_index - lastSiapBuyBar >= 5
+siapSellSignal = showSignals and barstate.isconfirmed and siapSellState and not siapSellState[1] and not cooldownSell and bar_index - lastSiapSellBar >= 5
+if siapBuySignal
+    lastSiapBuyBar := bar_index
+if siapSellSignal
+    lastSiapSellBar := bar_index
 // Tanda kapitulasi (penjual habis) / euforia (pembeli habis): 5 tanda terukur
 kapBuy = (volSpike and close > open ? 1 : 0) + (barsSinceCandleBull <= 3 ? 1 : 0) + (bullDivRecent ? 1 : 0) + (rsi <= 40 ? 1 : 0) + (score > score[3] and close > s1 ? 1 : 0)
 kapSell = (volSpike and close < open ? 1 : 0) + (barsSinceCandleBear <= 3 ? 1 : 0) + (bearDivRecent ? 1 : 0) + (rsi >= 60 ? 1 : 0) + (score < score[3] and close < r1 ? 1 : 0)
@@ -614,6 +664,9 @@ if showPlan and sellSignal
 // Bila SL dan TP kena di bar yang sama, SL yang dihitung (konservatif)
 slHit = planDir == 1 and low <= planSL or planDir == -1 and high >= planSL
 tpHit = planDir == 1 and high >= planTP or planDir == -1 and low <= planTP
+if barstate.isconfirmed and planDir != 0 and slHit
+    lastSlBar := bar_index
+    lastSlDir := planDir
 if barstate.isconfirmed and planDir != 0 and (slHit or tpHit)
     if bar_index > last_bar_index - 30
         label.new(bar_index, slHit ? planSL : planTP, slHit ? "STOP LOSS KENA" : "TAKE PROFIT KENA", style=slHit ? label.style_label_down : label.style_label_up, color=slHit ? color.new(color.red, 0) : color.new(color.lime, 0), textcolor=slHit ? color.white : color.black, size=size.large)
@@ -644,7 +697,7 @@ alertcondition(bosBear and barstate.isconfirmed, "BOS/CHoCH turun", "Struktur me
 alertcondition(ta.crossover(close, pivotP) and barstate.isconfirmed, "Tembus Pivot ke atas", "Harga menembus Pivot P ke atas {{ticker}} {{interval}}")
 alertcondition(ta.crossunder(close, pivotP) and barstate.isconfirmed, "Tembus Pivot ke bawah", "Harga menembus Pivot P ke bawah {{ticker}} {{interval}}")
 alertcondition(squeezeOn and not squeezeOn[1] and barstate.isconfirmed, "Squeeze mulai", "Bollinger masuk Keltner: volatilitas sempit {{ticker}} {{interval}}")
-alertcondition(volSpike and barstate.isconfirmed, "Volume spike", "Volume minimal 1.5x rata-rata 20 bar {{ticker}} {{interval}}")
+alertcondition(volSpike and not volSpike[1] and barstate.isconfirmed, "Volume spike", "Volume minimal 1.5x rata-rata 20 bar {{ticker}} {{interval}}")
 alertcondition(slHit and barstate.isconfirmed, "STOP LOSS KENA", "Harga menyentuh stop loss rencana terakhir {{ticker}} {{interval}}")
 alertcondition(tpHit and barstate.isconfirmed, "TAKE PROFIT KENA", "Harga menyentuh take profit rencana terakhir {{ticker}} {{interval}}")
 
@@ -663,12 +716,13 @@ f_rowBig(row, name, value, col, note) =>
     table.cell(dash, 2, row, note, text_color=color.white, text_size=size.normal, bgcolor=color.rgb(17, 24, 39))
 
 if showDash and barstate.islast
-    decision = buyState ? "BUY" : sellState ? "SELL" : siapBuyState ? "SIAP BUY" : siapSellState ? "SIAP SELL" : score >= 55 ? "WATCH NAIK" : score <= 45 ? "WATCH TURUN" : squeezeOn ? "WATCH" : "TUNGGU"
+    decision = buyState and not blockedBuy ? "BUY" : sellState and not blockedSell ? "SELL" : siapBuyState ? "SIAP BUY" : siapSellState ? "SIAP SELL" : score >= 55 ? "WATCH NAIK" : score <= 45 ? "WATCH TURUN" : squeezeOn ? "WATCH" : "TUNGGU"
+    brakeNote = (buyState and cooldownBuy) or (sellState and cooldownSell) ? "Jeda sesudah stop loss" : (buyState or sellState) and chopOn ? "Diam: volume sepi, jangan kejar" : ""
     triggerPrice = score >= 50 ? nextRes : nextSup
-    decisionReason = siapBuyState ? "Zona murah dekat support" : siapSellState ? "Zona mahal dekat resistance" : adxVal < adxMin ? "ADX lemah" : not buyLocationOk and score >= minScore ? "Dekat resistance" : not sellLocationOk and score <= 100 - minScore ? "Dekat support" : mtfBull ? "MTF naik" : mtfBear ? "MTF turun" : "MTF belum searah"
+    decisionReason = brakeNote != "" ? brakeNote : siapBuyState ? "Zona murah dekat support" : siapSellState ? "Zona mahal dekat resistance" : adxVal < adxMin ? "ADX lemah" : not buyLocationOk and score >= minScore ? "Dekat resistance" : not sellLocationOk and score <= 100 - minScore ? "Dekat support" : mtfBull ? "MTF naik" : mtfBear ? "MTF turun" : "MTF belum searah"
     volStatus = volRatio >= 1.5 ? "SPIKE" : volRatio >= 1.0 ? "DI ATAS RATA-RATA" : volRatio >= 0.7 ? "NORMAL" : "LEMAH"
     regime = squeezeOn ? "SQUEEZE" : adxVal >= 25 ? "TREN KUAT" : adxVal >= adxMin ? "TREN" : "SIDEWAYS"
-    f_rowBig(0, "KEPUTUSAN", decision, decision == "BUY" or decision == "SIAP BUY" ? color.lime : decision == "SELL" or decision == "SIAP SELL" ? color.red : color.yellow, decision == "BUY" ? "Masuk beli, tren terkonfirmasi" : decision == "SELL" ? "Masuk jual, tren terkonfirmasi" : decision == "SIAP BUY" ? "Zona murah, siap beli bertahap" : decision == "SIAP SELL" ? "Zona mahal, siap jual bertahap" : decision == "WATCH NAIK" ? "Pantau naik, belum masuk" : decision == "WATCH TURUN" ? "Pantau turun, jangan kejar" : "Tunggu, belum ada arah")
+    f_rowBig(0, "KEPUTUSAN", decision, decision == "BUY" or decision == "SIAP BUY" ? color.lime : decision == "SELL" or decision == "SIAP SELL" ? color.red : color.yellow, brakeNote != "" ? brakeNote : decision == "BUY" ? "Masuk beli, tren terkonfirmasi" : decision == "SELL" ? "Masuk jual, tren terkonfirmasi" : decision == "SIAP BUY" ? "Zona murah, siap beli bertahap" : decision == "SIAP SELL" ? "Zona mahal, siap jual bertahap" : decision == "WATCH NAIK" ? "Pantau naik, belum masuk" : decision == "WATCH TURUN" ? "Pantau turun, jangan kejar" : "Tunggu, belum ada arah")
     f_row(1, "Skor / Alasan", str.tostring(math.round(score)) + " " + decisionReason, score >= 60 ? color.lime : score <= 40 ? color.red : color.yellow, score >= 60 ? "60+ kuat naik" : score <= 40 ? "40- kuat turun" : "Tengah, masih ragu")
     f_row(2, "Trigger / Pivot", str.tostring(math.round(triggerPrice), "#,###") + " | " + (close > pivotP ? "Di atas P" : "Di bawah P"), close > pivotP ? color.lime : color.red, close > pivotP ? "Di atas pivot, bias naik" : "Di bawah pivot, bias turun")
     f_row(3, "Tren / MTF " + htf1Name + "/" + htf2Name, (trendBull ? "BULL" : trendBear ? "BEAR" : "NETRAL") + " | " + (htf1Bull ? "BULL" : htf1Bear ? "BEAR" : "NETRAL") + "/" + (htf2Bull ? "BULL" : htf2Bear ? "BEAR" : "NETRAL"), mtfBull ? color.lime : mtfBear ? color.red : color.yellow, "Arah utama + timeframe besar")
