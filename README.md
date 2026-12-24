@@ -1,5 +1,49 @@
 # MASJAVAS ULTIMATE BTC — All-in-One
 
+## Pembaruan v60 (24 Des 2026) — Detektor BREAKOUT jujur (sentuh bukan breakout)
+
+Riset dulu sebelum implementasi: 12 repo GitHub breakout dibaca
+(konsep saja, tidak ada kode asing disalin/dijalankan) — laporan
+RISET-REPO-BREAKOUT-2026-12-24.md. Konsep yang diambil: breakout
+berdasar candle TUTUP (bukan wick), level dari bar sebelumnya,
+Donchian-20, konfirmasi volume bertingkat, buffer anti-fakeout tipis,
+retest sebagai status sendiri, label/alert hanya saat status berubah.
+
+- Level acuan otomatis: resistance terdekat di atas harga dari
+  Pivot R1/R2 + Asia High (sesudah Asia selesai) + Donchian-20 high
+  bar sebelumnya; support cerminan S1/S2 + Asia Low + Donchian-20 low.
+  Nama + harga level selalu ditampilkan, mis. "R1 48,099".
+- Status bertingkat bahasa awam, label BESAR di chart (30 bar
+  terakhir) + baris dashboard "Breakout" (dashboard tetap 16 baris;
+  info POC/S/R volume pindah ke keterangan baris itu):
+  MENDEKATI RESISTANCE/SUPPORT (dalam 0,25 ATR) → SENTUH, BELUM
+  BREAKOUT (wick menyentuh, candle belum tutup) → TEMBUS, BELUM
+  TERKONFIRMASI (harga di atas level, candle berjalan) → sesudah
+  tutup: BREAKOUT NAIK TERKONFIRMASI (volume >= ambang, default
+  1,0x rata-rata, rasio ditampilkan) / BREAKOUT LEMAH (volume kurang
+  atau tembus tipis <0,1 ATR) / DITOLAK, BUKAN BREAKOUT (tembus
+  intrabar lalu tutup kembali di dalam). Cerminan BREAKDOWN di
+  support. Lanjutan: RETEST BERTAHAN / BREAKOUT GAGAL.
+- Pengaturan grup "11. Breakout": label chart on/off, baris
+  dashboard on/off, ambang volume 0,5–3,0x (default 1,0x).
+- alertcondition baru: BREAKOUT/BREAKDOWN terkonfirmasi + SENTUH
+  resistance/support. Alert aktif tetap terblokir paket Basic
+  (limit 0 alert teknikal, terbukti 24 Des 2026) — kode siap bila
+  paket naik, tidak ada alert aktif yang dibuat.
+- Logika sinyal/skor BUY/SELL TIDAK berubah, backtest v50 tetap
+  berlaku. Detektor status saja, bukan perintah masuk. Risiko maks
+  2%, anti-repaint, paper only, calc_bars_count=1200.
+- Teruji 24 Des 2026 di chart pemilik (BINANCE:BTCUSDT 4h, layout
+  MASJAVAS BTC): editor versi 81 tersimpan (hanya warning lama s1),
+  snapshot 17:01 WIB membuktikan label besar + baris dashboard
+  "TEMBUS R1 48,099, BELUM TERKONFIRMASI" dengan keterangan "Tunggu
+  candle tutup, vol .73x" saat harga 48.256 di atas R1, candle
+  berjalan, volume 0,73x — jujur belum terkonfirmasi, bukan
+  breakout. Sweep 5m/15m/30m/1h/4h/1d/1w tanpa error runtime,
+  chart dikembalikan 4h, layout tersimpan. Pengaturan pemilik:
+  Lengkap, Kiri Bawah, Kecil; panel volume Kanan Atas, Sedang;
+  tepat 1 instance.
+
 ## Pembaruan v59 (24 Des 2026) — Zona sesi jelas: ini Asia, ini London, ini NY
 
 - Arsiran sesi kini eksklusif dan lebih tebal/beda warna: Asia hijau,
