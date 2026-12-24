@@ -1,5 +1,19 @@
 # MASJAVAS ULTIMATE BTC — All-in-One
 
+## Pembaruan v58 (24 Des 2026) — Dashboard ringkas, range Asia di harian
+
+- Dashboard Lengkap 18 -> 16 baris: baris Volume digabung (nilai/rata-rata,
+  rasio, OBV, frekuensi rem) dan Sesi+Range Asia digabung. Label, nilai,
+  dan keterangan dipendekkan agar kolom pertama tidak terpotong pada
+  posisi Kiri Bawah + ukuran Kecil. Ringkas tetap 6 baris inti.
+- Range Asia kini terbaca juga di timeframe harian/mingguan (diambil dari
+  bar 60 menit via request.security, konteks saja); arsiran sesi tetap
+  hanya intraday.
+- Logika sinyal/skor TIDAK berubah, backtest v50 tetap berlaku.
+  Risiko maks 2%, anti-repaint, paper only.
+- Alert aktif tetap terhalang plan Basic (limit 0 technical alerts,
+  terbukti 24 Des 2026); alertcondition siap bila plan naik.
+
 ## Pembaruan v57 (24 Des 2026) — Zona sesi Asia/London/New York
 
 - Zona sesi trading: arsir latar Asia (Tokyo 09.00-18.00), London
