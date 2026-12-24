@@ -1,5 +1,55 @@
 # MASJAVAS ULTIMATE BTC — All-in-One
 
+## Pembaruan v65 (24 Des 2026) — label sesi benar jam, Risiko sinkron keputusan
+
+Backup sumber v64: `MASJAVAS-ULTIMATE-BTC-INDICATOR-compact-v64-backup.pine`
+(di folder your_files workspace owner, bukan di bundle publik).
+
+Tiga poin owner, sebab akar terbukti dari kode + snapshot:
+
+1. **Label NEW YORK salah jam / menimpa candle.** Sebab: sesi dinilai
+   dari AWAL bar (`time(timeframe.period, ...)`) sehingga di timeframe
+   besar arsiran/label bergeser ±1 bar (4h: overlap baru terbaca bar
+   23:00, NEW YORK baru bar 03:00; 3h label NY jatuh bar 01:00), dan
+   label historis 300 bar `size.normal` menempel di high candle
+   menumpuk menimpa candle. Perbaikan: arsiran + label memakai titik
+   tengah bar (`dispAsia/dispLondon/dispNewYork`) HANYA untuk tampilan;
+   definisi sesi lama `sess*` tetap untuk High/Low sesi dan Asia
+   High/Low (tidak berubah). Label dikelola sebagai objek: hanya sesi
+   berjalan + satu sesi sebelumnya redup, berjangkar candle pertama
+   sesi, nama saja (ASIA/LONDON/NEW YORK/LONDON+NY RAMAI), ukuran
+   kecil, y adaptif di bawah panel volume dan arah kotak adaptif
+   timeframe agar tidak tertutup panel/candle/tepi kanan. Dashboard
+   Sesi/Asia menyertakan jam WIB sekarang. Kebenaran jam (EST):
+   Asia 07:00-16:00, London 15:00-00:00, overlap 20:00-00:00,
+   New York 20:00-05:00 WIB; harian/mingguan tanpa arsiran/label
+   sesi intraday.
+2. **Error indikator.** Tiga error selama perbaikan, semua diperbaiki
+   dan editor tersimpan bersih: `chart.top` bukan built-in Pine
+   (diganti y harga terhitung), CE10013 baris tanpa indent nyasar
+   akibat edit salah baris (baris dipulihkan), CE10123 occurrence
+   `ta.valuewhen` dinamis (dipisah occurrence 0 dan 1). Editor final
+   versi 108, 24 Des 2026 22:10 WIB, tanpa problems; chart jalan,
+   dashboard tampil, satu instance, pengaturan owner Lengkap /
+   Kiri Bawah / Kecil + panel volume Kanan Atas / Sedang,
+   calc_bars_count=1200.
+3. **Baris Risiko tidak ada rencana.** Sebab: teks lama hanya dari
+   `planDir` (sinyal terkonfirmasi), sedangkan keputusan TUNGGU
+   RETEST berasal `boDir`. Perbaikan: rencana diturunkan dari
+   keputusan (planDir, lalu boDir, lalu SIAP/WATCH): entry retest,
+   gagal, target, Qty dengan notional <= modal, risiko USDT =
+   modal x risiko%. "Belum ada rencana" hanya bila tidak ada
+   vonis arah. Rencana paper, bukan order; logika sinyal/gerbang
+   tidak diubah. Bukti 4h: "RENCANA BUY retest 48,099 - gagal
+   <48,099 - target 48,487 - Qty 0.007404 - risiko 10 USDT"
+   sinkron TUNGGU RETEST BUY.
+
+Label breakout/retest: offset adaptif timeframe + kotak memanjang
+ke kiri agar tidak terpotong tepi kanan (terbukti utuh 5m/15m/30m/1h).
+Keterbatasan lama yang masih ada: dashboard kiri bawah sebagian
+tertutup candle lama (sejak v64, urutan gambar TradingView);
+baris Risiko/Status/Sesi/Asia/Update terbaca.
+
 ## Pembaruan v64 (24 Des 2026) — POSISI sinkron vonis, retest berarah, Asia hanya intraday
 
 Cek semua timeframe 19:55–20:00 WIB atas keluhan owner
