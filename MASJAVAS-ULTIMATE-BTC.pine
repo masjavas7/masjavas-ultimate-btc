@@ -19,6 +19,11 @@
 // VOL MA50 biru muda satu label gabungan. Zona volume di bawah low
 // 60 bar dengan celah 1 ATR dari candle (plot skala transparan memaksa
 // ruang bawah; overlay 1 script tidak bisa membuat pane terpisah sejati).
+// v53: VOLUME MELAYANG — panel tabel menempel layar kiri bawah
+// (seperti kotak POSISI MARKET), 30 batang volume terakhir sebagai
+// kolom sel hijau/merah, penanda MA20 kuning + MA50 biru, label
+// rasio. Ukuran/posisi TETAP saat zoom in/out & ganti timeframe,
+// tidak menimpa candle/dashboard. Zona volume area harga dihapus.
 // Nilai legenda disembunyikan (display.pane)
 // agar tidak menimpa tabel. Logika sinyal/skor TIDAK berubah.
 //
@@ -334,6 +339,7 @@ volSpike = volRatio >= 1.5
 // Hanya keterangan dashboard/label; skor & sinyal tidak diubah.
 volTrendUp = not na(volMA50) and volMA > volMA50
 volClimax = volRatio >= 2.5
+volStatusTxt = volRatio >= 1.5 ? "SPIKE" : volRatio >= 1.0 ? "DI ATAS RATA-RATA" : volRatio >= 0.7 ? "NORMAL" : "LEMAH"
 obvVal = ta.cum(math.sign(ta.change(close)) * volNow)
 obvUp = obvVal > ta.ema(obvVal, 20)
 f_fmtVol(v) =>
@@ -419,69 +425,34 @@ if barstate.islast
                 array.push(levelLabels, f_levelLabel(grpY, grpTxt, grpCol, grpCol == color.new(color.white, 0) or grpCol == color.new(color.orange, 0) or grpCol == color.new(color.yellow, 0) or grpCol == color.new(color.lime, 25) or grpCol == color.new(color.lime, 35) or grpCol == color.new(color.lime, 15) ? color.black : color.white))
 
 
-// Batang volume 60 bar + garis kuning rata-rata 20 di bawah chart.
-// Digambar ulang saat bar baru atau volume bar berjalan berubah >2%.
-// Optimasi runtime: metrik gambar volume dihitung di bar terakhir saja (di blok gambar)
-var array<box> volBoxes = array.new<box>()
-var array<line> volAvgLines = array.new<line>()
-var array<line> volAvg50Lines = array.new<line>()
-var label volAvgLabel = na
-var label volAvg50Label = na
-var line volSepLine = na
-var box volZoneBox = na
-// Zona volume bawah terpisah: alas di bawah low 60 bar, celah 1 ATR
-// dari candle terendah, tinggi pita 1,7 ATR efektif (dibatasi 5,5% harga).
-// Plot transparan volZoneBot memaksa skala menyisakan ruang bawah ini
-// di semua timeframe (tanpa ini zona jatuh di luar skala tampil 4 jam).
-volAtrEff = math.min(nz(atrVal), close * 0.055)
-volBandS = volAtrEff * 1.7
-volZoneTop = ta.lowest(low, 60) - volAtrEff * 1.0
-volZoneBot = volZoneTop - volBandS
-plot(showVolBars ? volZoneBot : na, "Zona volume bawah", color.new(color.white, 100), 1, display=display.pane)
-var int lastVolDrawBar = -1
-var float lastVolDrawVal = 0.0
-volChanged = lastVolDrawVal == 0 or math.abs(volNow - lastVolDrawVal) / lastVolDrawVal > 0.02
-if showVolBars and barstate.islast and (bar_index != lastVolDrawBar or volChanged)
-    lastVolDrawBar := bar_index
-    lastVolDrawVal := volNow
-    for b in volBoxes
-        box.delete(b)
-    array.clear(volBoxes)
-    for l in volAvgLines
-        line.delete(l)
-    array.clear(volAvgLines)
-    for l in volAvg50Lines
-        line.delete(l)
-    array.clear(volAvg50Lines)
-    label.delete(volAvgLabel)
-    label.delete(volAvg50Label)
-    line.delete(volSepLine)
-    box.delete(volZoneBox)
-    // v52 final: zona volume sendiri di paling bawah, di bawah low 60 bar
-    // dengan celah 1 ATR dari candle — tidak menimpa area harga/candle.
-    volBand = volBandS
-    volPriceBot = volZoneBot
-    volMax = math.max(ta.highest(volMA, 60) * 1.8, volMA)
-    barsToDraw = math.min(60, bar_index + 1)
-    if volBand > 0 and volMax > 0
-        volZoneBox := box.new(bar_index - barsToDraw + 1, volZoneTop, bar_index + 1, volZoneBot, border_color=color.new(color.gray, 40), bgcolor=color.new(color.gray, 93))
-        volSepLine := line.new(bar_index - barsToDraw + 1, volZoneTop, bar_index + 1, volZoneTop, color=color.new(color.gray, 20), style=line.style_dashed, width=1)
-        for i = 0 to barsToDraw - 1
-            offset = barsToDraw - 1 - i
-            v = volNow[offset]
-            avg = volMA[offset]
-            x = bar_index - offset
-            hgt = math.max(volBand * math.min(v / volMax, 1.0), volBand * 0.10)
-            col = close[offset] >= open[offset] ? color.new(color.green, 15) : color.new(color.red, 15)
-            array.push(volBoxes, box.new(x, volPriceBot + hgt, x + 1, volPriceBot, border_color=color.new(color.white, 70), bgcolor=col))
-            if i > 0
-                prevAvg = volMA[offset + 1]
-                array.push(volAvgLines, line.new(x - 1, volPriceBot + volBand * math.min(prevAvg / volMax, 1.0), x, volPriceBot + volBand * math.min(avg / volMax, 1.0), color=color.new(color.yellow, 0), width=3))
-                avg50 = volMA50[offset]
-                prevAvg50 = volMA50[offset + 1]
-                if not na(avg50) and not na(prevAvg50)
-                    array.push(volAvg50Lines, line.new(x - 1, volPriceBot + volBand * math.min(prevAvg50 / volMax, 1.0), x, volPriceBot + volBand * math.min(avg50 / volMax, 1.0), color=color.new(color.aqua, 0), width=2))
-        volAvgLabel := label.new(bar_index + 1, volZoneTop, "VOL MA20 " + (volTrendUp ? "▲" : "▼") + " " + str.tostring(volRatio, "#.00") + "x | MA50 biru: " + (volTrendUp ? "MA20 di atas" : "MA20 di bawah"), style=label.style_label_left, color=color.new(color.yellow, 0), textcolor=color.black, size=size.large)
+// ═══ VOLUME MELAYANG (v53) ═══
+// Panel tabel menempel layar kiri bawah: 30 batang volume terakhir,
+// 6 tingkat tinggi, sel hijau (candle naik) / merah (turun).
+// Garis rata-rata didekati penanda ━ kuning (MA20) & biru (MA50)
+// pada tingkat terdekat tiap kolom. Zoom/timeframe tidak mengubah
+// ukuran/posisi panel. Batas jujur: sel tabel diskret 6 tingkat,
+// bukan batang kontinu seperti pane Volume bawaan.
+var table volPanel = table.new(position.bottom_left, 30, 8, bgcolor=color.new(color.black, 8), border_width=1, border_color=color.new(color.gray, 30), frame_width=1, frame_color=color.new(color.gray, 30))
+if barstate.islast and showVolBars
+    table.merge_cells(volPanel, 0, 0, 29, 0)
+    table.merge_cells(volPanel, 0, 7, 29, 7)
+    table.cell(volPanel, 0, 0, "VOLUME 30 BAR  " + str.tostring(volRatio, "#.00") + "x " + volStatusTxt, text_color=color.white, text_size=size.normal, bgcolor=color.new(color.black, 8))
+    table.cell(volPanel, 0, 7, "━ MA20 kuning  ━ MA50 biru  " + (volTrendUp ? "MA20 di atas MA50 ▲" : "MA20 di bawah MA50 ▼"), text_color=color.yellow, text_size=size.small, bgcolor=color.new(color.black, 8))
+    volPanelMax = math.max(ta.highest(volNow, 30), volMA * 1.8)
+    for c = 0 to 29
+        offset = 29 - c
+        frac = volPanelMax > 0 ? nz(volNow[offset]) / volPanelMax : 0.0
+        maFrac = volPanelMax > 0 ? nz(volMA[offset]) / volPanelMax : 0.0
+        ma50Frac = volPanelMax > 0 ? nz(volMA50[offset]) / volPanelMax : 0.0
+        maRow = 6 - int(math.min(5, math.floor(maFrac * 6)))
+        ma50Row = 6 - int(math.min(5, math.floor(ma50Frac * 6)))
+        for r = 1 to 6
+            level = 7 - r
+            filled = frac * 6 >= level - 0.5
+            cellBg = filled ? (close[offset] >= open[offset] ? color.new(color.green, 5) : color.new(color.red, 5)) : color.new(color.black, 8)
+            cellTxt = r == maRow ? "━" : r == ma50Row ? "━" : ""
+            cellCol = r == maRow ? color.yellow : color.aqua
+            table.cell(volPanel, c, r, cellTxt, text_color=cellCol, text_size=size.small, bgcolor=cellBg)
 if showVolSpikeLbl and volRatio >= 2.0 and barstate.isconfirmed and bar_index > last_bar_index - 30
     label.new(bar_index, high, "VOL " + str.tostring(volRatio, "#.0") + "x", style=label.style_label_down, color=color.new(color.yellow, 0), textcolor=color.black, size=size.normal)
 
