@@ -1,5 +1,61 @@
 # MASJAVAS ULTIMATE BTC — All-in-One
 
+## Pembaruan v64 (24 Des 2026) — POSISI sinkron vonis, retest berarah, Asia hanya intraday
+
+Cek semua timeframe 19:55–20:00 WIB atas keluhan owner
+"keputusannya tunggu retest semua": TIDAK semua — 30m dan 1h
+KEPUTUSAN "BUY" (sistem BUY penuh prioritas di atas state
+retest), 5m/15m/4h TUNGGU RETEST sah (breakout Asia High
+48,282 / R1 48,099 candle tutup + volume), 1w TUNGGU RETEST
+sah arah SELL (breakdown Donchian20 55,130). Tidak ada state
+bocor antar-timeframe; tiap timeframe menghitung state-nya
+sendiri. Dua cacat nyata ditemukan + satu keluhan owner
+20:03 WIB ("posisi empat jam netral di zona mahal... tidak
+sinkron padahal sudah breakout"):
+
+- **POSISI sinkron vonis+keputusan.** Saat breakout sah POSISI
+  berbunyi "Naik tembus, zona mahal" (lemah: "Naik tembus
+  lemah"), breakdown "Turun tembus, zona murah". Kata "Netral"
+  hanya bila memang tidak ada vonis arah. Baris Tren/MTF tetap
+  boleh NETRAL sebagai fakta tren — POSISI adalah simpulan
+  arah dan wajib sejalan keputusan.
+- **Keputusan retest berarah**: "TUNGGU RETEST BUY" /
+  "TUNGGU RETEST SELL" — mingguan retest-sell tidak lagi
+  berbunyi sama dengan intraday retest-buy.
+- **Asia High/Low hanya level breakout intraday.** Di harian,
+  Asia High lampau 45,917 sempat menciptakan state breakout
+  lemah + TUNGGU RETEST padahal tren BEAR skor 33 — level sesi
+  bergerak tidak bermakna di 1d/1w. Harian/mingguan kini hanya
+  Pivot + Donchian20.
+- **Tembok berikut tembus intrabar ditandai belum sah.** Harga
+  20:04 WIB 48,745 sudah di atas Asia High 48,487 di dalam
+  candle 4 jam; keterangan Status + POSISI kini eksplisit
+  "Tembok berikut tembus intrabar, belum sah" sampai candle
+  tutup 23:00 WIB — bukan breakout tembok kedua.
+- Syarat sesudah retest sudah bertahan kini berawalan
+  "Retest ok:" agar tidak terbaca retest belum terjadi.
+
+Logika ketat tidak dilonggarkan: BREAKOUT/BREAKDOWN hanya
+candle TUTUP menembus, kelas penuh volume tutup ≥1,0x +
+buffer >0,1 ATR, intrabar TEMBUS?/SENTUH/belum sah, SIAP
+sesudah retest tetap wajib uji ulang bertahan tutup +
+gerbang lama, prioritas BUY/SELL penuh tidak berubah.
+
+Terverifikasi chart owner 24 Des 2026: editor versi 87
+tersimpan 20:09 WIB, compile bersih selain warning lama
+shadowing s1. Snapshot 4 jam 20:10 WIB: POSISI "Naik tembus,
+zona mahal", KEPUTUSAN "TUNGGU RETEST BUY", Status "R1
+48,099 → Asia High 48,487 (-.2%)" + "Tembok berikut tembus
+intrabar, belum sah", Tren/MTF tetap "NETRAL | BEAR/NETRAL"
+sebagai fakta tren. Snapshot harian 20:14 WIB: POSISI
+"Turun, zona murah", KEPUTUSAN "WATCH TURUN" (state Asia
+High harian hilang), Status "DITOLAK di R1 48,814", Syarat
+"Pantau naik bila tutup > 48,814". Snapshot mingguan 20:14
+WIB: POSISI "Turun tembus, zona murah", KEPUTUSAN "TUNGGU
+RETEST SELL". Sweep 5m/15m/30m/1h/4h/1d/1w bersih, kembali
+4 jam, layout All changes saved, satu instance, pengaturan
+owner utuh.
+
 ## Pembaruan v63 (24 Des 2026) — Satu vonis, tidak ada tulisan dobel
 
 Owner 19:33 WIB: "Di sini ada tiga tulisan breakout breakout
@@ -391,7 +447,7 @@ rencana entry / STOP LOSS / TAKE PROFIT + ukuran posisi.
 
 ## File
 
-- `MASJAVAS-ULTIMATE-BTC.pine` — indikator utama (v63).
+- `MASJAVAS-ULTIMATE-BTC.pine` — indikator utama (v64).
 - `MASJAVAS-ULTIMATE-BTC-STRATEGY.pine` — strategi pendamping untuk backtest
   di Strategy Tester, logika sinyal sama dengan indikator.
 
