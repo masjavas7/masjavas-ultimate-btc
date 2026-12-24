@@ -37,9 +37,18 @@
 // dashboard; skor/sinyal TIDAK berubah (backtest v50 tetap berlaku).
 // Nilai legenda disembunyikan (display.pane)
 // agar tidak menimpa tabel. Logika sinyal/skor TIDAK berubah.
+// v56: audit skill trading 24 Des 2026 — risiko fail-closed (risiko
+// per sinyal maks 2% modal, qty dibatasi notional <= modal tanpa
+// leverage, peringatan kill-switch 2 SL beruntun di dashboard),
+// struktur/FVG hanya candle terkonfirmasi (anti-repaint intrabar),
+// profil volume dari bar terkonfirmasi saja + volume didistribusikan
+// ke bin yang dilewati rentang candle (bukan 1 bin hlc3), label
+// support=POC tidak dobel, keputusan candle berjalan ditandai
+// "belum tutup", alert BUY/SELL berlabel paper. Logika sinyal/skor
+// pada candle terkonfirmasi TIDAK berubah (backtest v50 berlaku).
 //
 // Mode tampilan (preset):
-//   Bersih      = EMA, SuperTrend, Pivot, VWAP, volume, dashboard
+//   Bersih      = EMA, SuperTrend, Pivot, VWAP, volume, zona volume S/R, dashboard
 //   Trader      = Bersih + PDH/PDL/PWH/PWL, EQ, divergensi
 //   Smart Money = Bersih + BOS/CHoCH, order block, FVG, likuiditas
 //   Lengkap     = semua fitur menyala
@@ -110,7 +119,7 @@ atrLen      = input.int(14, "ATR length", minval=1, group=grpRisk)
 slMult      = input.float(1.5, "SL = ATR x", minval=0.1, step=0.1, group=grpRisk)
 rrTarget    = input.float(2.0, "Target R:R", minval=0.5, step=0.5, group=grpRisk)
 accountSize = input.float(1000, "Modal akun (USDT, untuk ukuran posisi)", minval=0, group=grpRisk)
-riskPct     = input.float(1.0, "Risiko per sinyal (% modal)", minval=0.1, maxval=10, step=0.1, group=grpRisk)
+riskPct     = input.float(1.0, "Risiko per sinyal (% modal, maks 2)", minval=0.1, maxval=2, step=0.1, group=grpRisk, tooltip="Fail-closed: dibatasi 2% modal sesuai skill trading. Ukuran posisi juga dibatasi notional <= modal (tanpa leverage).")
 
 // ── 8. Dashboard ───────────────────────────────────────────────────
 grpDash = "8. Tabel & Panel (lipat / pindah / kecilkan)"
@@ -236,13 +245,13 @@ if not na(pl)
 // BOS/CHoCH hanya sekali per pivot (tidak berulang saat harga bolak-balik)
 bosBull = not na(lastPH) and not phBroken and ta.crossover(close, lastPH)
 bosBear = not na(lastPL) and not plBroken and ta.crossunder(close, lastPL)
-if bosBull
+if bosBull and barstate.isconfirmed
     choch = structureDir == -1
     structureDir := 1
     phBroken := true
     if showStructure and bar_index > last_bar_index - 30
         label.new(bar_index, low, choch ? "CHoCH ▲" : "BOS ▲", style=label.style_label_up, color=color.new(color.lime, 0), textcolor=color.black, size=size.normal)
-if bosBear
+if bosBear and barstate.isconfirmed
     choch = structureDir == 1
     structureDir := -1
     plBroken := true
@@ -251,18 +260,18 @@ if bosBear
 
 var box bullOB = na
 var box bearOB = na
-if showOB and bosBull
+if showOB and bosBull and barstate.isconfirmed
     box.delete(bullOB)
     bullOB := box.new(bar_index - 1, high[1], bar_index + 20, low[1], border_color=color.new(color.lime, 40), bgcolor=color.new(color.lime, 88))
-if showOB and bosBear
+if showOB and bosBear and barstate.isconfirmed
     box.delete(bearOB)
     bearOB := box.new(bar_index - 1, high[1], bar_index + 20, low[1], border_color=color.new(color.red, 40), bgcolor=color.new(color.red, 88))
 
 // FVG: kotak dihapus begitu harga mengisi celahnya (mitigasi)
 var array<box> fvgBoxes = array.new<box>()
-if showFVG and low > high[2]
+if showFVG and barstate.isconfirmed and low > high[2]
     array.push(fvgBoxes, box.new(bar_index - 2, low, bar_index + 10, high[2], border_color=color.new(color.aqua, 60), bgcolor=color.new(color.aqua, 90)))
-if showFVG and high < low[2]
+if showFVG and barstate.isconfirmed and high < low[2]
     array.push(fvgBoxes, box.new(bar_index - 2, low[2], bar_index + 10, high, border_color=color.new(color.orange, 60), bgcolor=color.new(color.orange, 90)))
 if showFVG and array.size(fvgBoxes) > 0
     for i = array.size(fvgBoxes) - 1 to 0
@@ -518,8 +527,10 @@ if na(lastPH) or na(lastPL)
 rangeHigh = na(lastPH) ? swingHigh50 : lastPH
 rangeLow = na(lastPL) ? swingLow50 : lastPL
 rangeMid = (rangeHigh + rangeLow) / 2
-fib618 = rangeHigh - (rangeHigh - rangeLow) * 0.618
-fib786 = rangeHigh - (rangeHigh - rangeLow) * 0.786
+rngHi = math.max(rangeHigh, rangeLow)
+rngLo = math.min(rangeHigh, rangeLow)
+fib618 = rngHi - (rngHi - rngLo) * 0.618
+fib786 = rngHi - (rngHi - rngLo) * 0.786
 zoneName = close > rangeMid ? "PREMIUM" : close < rangeMid ? "DISCOUNT" : "EQ"
 plot(showZone ? rangeMid : na, "EQ Premium/Discount", color.new(color.gray, 0), 1, plot.style_stepline, display=display.pane)
 plot(showZone and showFibZone ? fib618 : na, "Fib 0.618", color.new(color.aqua, 30), 1, plot.style_stepline, display=display.pane)
@@ -704,7 +715,8 @@ f_drawPlan(entry, sl, tp, dir) =>
 f_startPlan(dir) =>
     sl = dir == 1 ? close - atrVal * slMult : close + atrVal * slMult
     tp = dir == 1 ? close + (close - sl) * rrTarget : close - (sl - close) * rrTarget
-    qty = math.abs(close - sl) > 0 ? riskAmount / math.abs(close - sl) : 0
+    qtyRaw = math.abs(close - sl) > 0 ? riskAmount / math.abs(close - sl) : 0
+    qty = close > 0 ? math.min(qtyRaw, accountSize / close) : 0
     drawPlan = bar_index > last_bar_index - 300
     line e1 = na
     line s1 = na
@@ -720,9 +732,11 @@ f_startPlan(dir) =>
         tp1 := ttp
     if bar_index > last_bar_index - 30
         label.new(bar_index, dir == 1 ? low : high, "Qty " + str.tostring(qty, "#.######") + " BTC\nRisiko " + str.tostring(riskAmount, "#,###.##") + " USDT", style=dir == 1 ? label.style_label_up : label.style_label_down, color=dir == 1 ? color.new(color.lime, 10) : color.new(color.red, 10), textcolor=dir == 1 ? color.black : color.white, size=size.normal)
-    [e1, s1, t1, sl1, tp1, sl, tp]
+    [e1, s1, t1, sl1, tp1, sl, tp, qty]
+var float planQty = na
 if showPlan and buySignal
-    [e1, s1, t1, sl1, tp1, slv, tpv] = f_startPlan(1)
+    [e1, s1, t1, sl1, tp1, slv, tpv, qtyv] = f_startPlan(1)
+    planQty := qtyv
     entryLine := e1
     slLine := s1
     tpLine := t1
@@ -733,7 +747,8 @@ if showPlan and buySignal
     planSL := slv
     planTP := tpv
 if showPlan and sellSignal
-    [e1, s1, t1, sl1, tp1, slv, tpv] = f_startPlan(-1)
+    [e1, s1, t1, sl1, tp1, slv, tpv, qtyv] = f_startPlan(-1)
+    planQty := qtyv
     entryLine := e1
     slLine := s1
     tpLine := t1
@@ -746,9 +761,13 @@ if showPlan and sellSignal
 // Bila SL dan TP kena di bar yang sama, SL yang dihitung (konservatif)
 slHit = planDir == 1 and low <= planSL or planDir == -1 and high >= planSL
 tpHit = planDir == 1 and high >= planTP or planDir == -1 and low <= planTP
+var int consecSl = 0
 if barstate.isconfirmed and planDir != 0 and slHit
     lastSlBar := bar_index
     lastSlDir := planDir
+    consecSl += 1
+if barstate.isconfirmed and planDir != 0 and tpHit and not slHit
+    consecSl := 0
 if barstate.isconfirmed and planDir != 0 and (slHit or tpHit)
     if bar_index > last_bar_index - 30
         label.new(bar_index, slHit ? planSL : planTP, slHit ? "STOP LOSS KENA" : "TAKE PROFIT KENA", style=slHit ? label.style_label_down : label.style_label_up, color=slHit ? color.new(color.red, 0) : color.new(color.lime, 0), textcolor=slHit ? color.white : color.black, size=size.large)
@@ -768,8 +787,8 @@ if planDir != 0 and bar_index - planStartBar >= 30
     planDir := 0
 
 // ═══ ALERT (semua candle terkonfirmasi) ════════════════════════════
-alertcondition(buySignal, "MASJAVAS BUY", "MASJAVAS ULTIMATE BTC: BUY terkonfirmasi {{ticker}} {{interval}} di {{close}}")
-alertcondition(sellSignal, "MASJAVAS SELL", "MASJAVAS ULTIMATE BTC: SELL terkonfirmasi {{ticker}} {{interval}} di {{close}}")
+alertcondition(buySignal, "MASJAVAS BUY", "MASJAVAS ULTIMATE BTC: BUY terkonfirmasi (paper, bukan order) {{ticker}} {{interval}} di {{close}}")
+alertcondition(sellSignal, "MASJAVAS SELL", "MASJAVAS ULTIMATE BTC: SELL terkonfirmasi (paper, bukan order) {{ticker}} {{interval}} di {{close}}")
 alertcondition(siapBuySignal, "MASJAVAS SIAP BUY", "MASJAVAS ULTIMATE BTC: SIAP BUY zona murah {{ticker}} {{interval}} di {{close}}")
 alertcondition(siapSellSignal, "MASJAVAS SIAP SELL", "MASJAVAS ULTIMATE BTC: SIAP SELL zona mahal {{ticker}} {{interval}} di {{close}}")
 alertcondition(kapBuySignal, "MASJAVAS KAPITULASI BUY", "MASJAVAS ULTIMATE BTC: tanda kapitulasi BUY muncul 4/5 {{ticker}} {{interval}} di {{close}}")
@@ -809,18 +828,29 @@ if barstate.islast
     array.clear(vsrLines)
     array.clear(vsrLabels)
     if showVolSR
-        vsrLo = low
-        vsrHi = high
-        for i = 0 to volSRLen - 1
+        // Bar berjalan dikecualikan: volumenya belum penuh dan
+        // zonanya akan bergeser tiap tick. Profil = lokasi, bukan pemicu.
+        vsrLo = low[1]
+        vsrHi = high[1]
+        for i = 1 to volSRLen
             vsrLo := math.min(vsrLo, low[i])
             vsrHi := math.max(vsrHi, high[i])
         vsrBinH = (vsrHi - vsrLo) / volSRBins
         vsrBins = array.new<float>(volSRBins, 0.0)
         vsrTotal = 0.0
-        for i = 0 to volSRLen - 1
-            vsrIdx = vsrBinH > 0 ? math.min(volSRBins - 1, math.max(0, int(math.floor((hlc3[i] - vsrLo) / vsrBinH)))) : 0
-            array.set(vsrBins, vsrIdx, array.get(vsrBins, vsrIdx) + nz(volume[i]))
-            vsrTotal += nz(volume[i])
+        for i = 1 to volSRLen
+            // Volume didistribusikan ke semua bin yang dilewati rentang
+            // candle, sebanding lebar tumpang-tindihnya.
+            vsrBarVol = nz(volume[i])
+            vsrTotal += vsrBarVol
+            if vsrBinH > 0 and vsrBarVol > 0
+                vsrFrom = math.min(volSRBins - 1, math.max(0, int(math.floor((low[i] - vsrLo) / vsrBinH))))
+                vsrTo = math.min(volSRBins - 1, math.max(0, int(math.floor((high[i] - vsrLo) / vsrBinH))))
+                vsrSpan = math.max(high[i] - low[i], syminfo.mintick)
+                for b = vsrFrom to vsrTo
+                    vsrBinLo = vsrLo + vsrBinH * b
+                    vsrOverlap = math.max(math.min(high[i], vsrBinLo + vsrBinH) - math.max(low[i], vsrBinLo), 0.0)
+                    array.set(vsrBins, b, array.get(vsrBins, b) + vsrBarVol * vsrOverlap / vsrSpan)
         vsrPocIdx = 0
         vsrPocVol = -1.0
         vsrSupIdx = -1
@@ -861,7 +891,8 @@ if barstate.islast
         vsrX2 = bar_index + 30
         if vsrSupIdx >= 0
             array.push(vsrBoxes, box.new(vsrX1, vsrLo + vsrBinH * (vsrSupIdx + 1), vsrX2, vsrLo + vsrBinH * vsrSupIdx, border_color=color.new(color.lime, 20), bgcolor=color.new(color.lime, 82)))
-            array.push(vsrLabels, label.new(vsrX2, vsrSup, "SUPPORT VOLUME  " + str.tostring(math.round(vsrSup), "#,###"), style=label.style_label_left, color=color.new(color.lime, 0), textcolor=color.black, size=size.normal))
+            if vsrSupIdx != vsrPocIdx
+                array.push(vsrLabels, label.new(vsrX2, vsrSup, "SUPPORT VOLUME  " + str.tostring(math.round(vsrSup), "#,###"), style=label.style_label_left, color=color.new(color.lime, 0), textcolor=color.black, size=size.normal))
         if vsrResIdx >= 0
             array.push(vsrBoxes, box.new(vsrX1, vsrLo + vsrBinH * (vsrResIdx + 1), vsrX2, vsrLo + vsrBinH * vsrResIdx, border_color=color.new(color.red, 20), bgcolor=color.new(color.red, 82)))
             if vsrResIdx != vsrPocIdx
@@ -909,7 +940,7 @@ if showDash and barstate.islast
     simpulTxt = decision == "BUY" ? "sinyal beli aktif" : decision == "SELL" ? "sinyal jual aktif" : decision == "SIAP BUY" ? "siap beli bertahap" : decision == "SIAP SELL" ? "siap jual bertahap" : decision == "WATCH NAIK" ? "pantau naik, belum masuk" : decision == "WATCH TURUN" ? "jangan kejar jual/beli" : "tunggu arah jelas"
     tfName = timeframe.isweekly ? "Mingguan" : timeframe.isdaily ? "Harian" : timeframe.period == "240" ? "4 Jam" : timeframe.period == "60" ? "1 Jam" : timeframe.period == "30" ? "30 Menit" : timeframe.period == "15" ? "15 Menit" : timeframe.period == "5" ? "5 Menit" : timeframe.period
     f_rowBig(0, (dashRingkas ? "POSISI · " : "POSISI MARKET · ") + tfName, trenTxt + kuatTxt + ", " + zonaTxt, decCol, volTxt + " — " + simpulTxt)
-    f_rowBig(1, "KEPUTUSAN", decision, decCol, brakeNote != "" ? brakeNote : decision == "BUY" ? "Masuk beli, tren terkonfirmasi" : decision == "SELL" ? "Masuk jual, tren terkonfirmasi" : decision == "SIAP BUY" ? "Zona murah, siap beli bertahap" : decision == "SIAP SELL" ? "Zona mahal, siap jual bertahap" : decision == "WATCH NAIK" ? "Pantau naik, belum masuk" : decision == "WATCH TURUN" ? "Pantau turun, jangan kejar" : "Tunggu, belum ada arah")
+    f_rowBig(1, "KEPUTUSAN", decision, decCol, (brakeNote != "" ? brakeNote : decision == "BUY" ? "Masuk beli, tren terkonfirmasi" : decision == "SELL" ? "Masuk jual, tren terkonfirmasi" : decision == "SIAP BUY" ? "Zona murah, siap beli bertahap" : decision == "SIAP SELL" ? "Zona mahal, siap jual bertahap" : decision == "WATCH NAIK" ? "Pantau naik, belum masuk" : decision == "WATCH TURUN" ? "Pantau turun, jangan kejar" : "Tunggu, belum ada arah") + (barstate.isconfirmed ? "" : " · candle berjalan, belum tutup"))
     // Meter kekuatan: jarak skor dari titik ragu 50
     conf = math.round(math.abs(score - 50) * 2)
     confBars = math.round(conf / 10)
@@ -928,13 +959,14 @@ if showDash and barstate.islast
     syaratTxt = decision == "BUY" ? "Batal bila tutup di bawah EMA200 " + f_price(ema200) : decision == "SELL" ? "Batal bila tutup di atas EMA200 " + f_price(ema200) : decision == "SIAP BUY" ? "Jadi BUY bila tren+MTF berbalik naik, skor ≥" + str.tostring(minScore) : decision == "SIAP SELL" ? "Jadi SELL bila tren+MTF berbalik turun, skor ≤" + str.tostring(100 - minScore) : score <= 45 ? "Berbalik pantau naik bila tutup di atas " + f_price(nextRes) + " (" + f_pct(resDistPct) + ")" : score >= 55 ? "Berbalik pantau turun bila tutup di bawah " + f_price(nextSup) + " (" + f_pct(supDistPct) + ")" : "Arah jelas bila skor tembus 55 (naik) / 45 (turun)"
     f_row(5, dashRingkas ? "Syarat" : "Syarat berubah", syaratTxt, color.white, "Pivot " + f_price(pivotP) + " (" + f_pct(pivotDistPct) + "), harga " + (close > pivotP ? "di atas P, bias naik" : "di bawah P, bias turun"))
     f_row(6, "Tren / MTF " + htf1Name + "/" + htf2Name, (trendBull ? "BULL" : trendBear ? "BEAR" : "NETRAL") + " | " + (htf1Bull ? "BULL" : htf1Bear ? "BEAR" : "NETRAL") + "/" + (htf2Bull ? "BULL" : htf2Bear ? "BEAR" : "NETRAL"), mtfBull ? color.lime : mtfBear ? color.red : color.yellow, mtfBull ? "Timeframe besar searah naik" : mtfBear ? "Timeframe besar searah turun" : "Timeframe belum kompak")
-    f_row(7, "ADX / Zona", str.tostring(math.round(adxVal)) + " " + regime + " | " + zoneName, adxVal >= 25 ? color.lime : adxVal >= adxMin ? color.yellow : color.red, (adxVal >= 25 ? "Tren kuat" : adxVal >= adxMin ? "Tren sedang" : "Sideways, tren lemah") + (zoneName == "DISCOUNT" ? ", zona murah" : zoneName == "PREMIUM" ? ", zona mahal" : ", zona tengah"))
+    f_row(7, "ADX / Zona", str.tostring(math.round(adxVal)) + " " + regime + " | " + zoneName, adxVal < adxMin ? color.red : trendBear ? color.red : trendBull ? color.lime : color.yellow, (adxVal >= 25 ? "Tren kuat" : adxVal >= adxMin ? "Tren sedang" : "Sideways, tren lemah") + (zoneName == "DISCOUNT" ? ", zona murah" : zoneName == "PREMIUM" ? ", zona mahal" : ", zona tengah"))
     f_rowBig(8, "Volume / Rata-rata", f_fmtVol(volNow) + " / " + f_fmtVol(volMA) + " BTC", volRatio >= 1.0 ? color.lime : color.yellow, volTrendUp ? "Rata-rata naik, minat tumbuh" : "Rata-rata turun, minat sepi")
     f_row(9, "Kekuatan volume", str.tostring(volRatio, "#.00") + "x " + volStatus + (obvUp ? " | OBV▲" : " | OBV▼"), volSpike ? color.yellow : obvUp ? color.lime : color.red, volClimax ? "Klimaks volume, waspada lelah" : volSpike ? "Ledakan volume" : obvUp ? "Aliran dana masuk" : "Aliran dana keluar")
     f_row(10, "VWAP D/W", (na(vwapD) ? "—" : close > vwapD ? "Di atas" : "Di bawah") + " / " + (na(vwapW) ? "—" : close > vwapW ? "Di atas" : "Di bawah"), not na(vwapD) and not na(vwapW) and close > vwapD and close > vwapW ? color.lime : not na(vwapD) and not na(vwapW) and close < vwapD and close < vwapW ? color.red : color.yellow, "Di atas VWAP pembeli menang")
     f_row(11, "Momentum", "RSI " + str.tostring(math.round(rsi)) + " MACD" + (macdHist > 0 ? "▲" : "▼") + " WT" + (wt1 > wt2 ? "▲" : "▼") + " Stoch " + str.tostring(math.round(stochRsiK)), rsi > 55 ? color.lime : rsi < 45 ? color.red : color.yellow, rsi >= 70 ? "RSI jenuh beli, hati-hati" : rsi <= 30 ? "RSI jenuh jual, waspada pantul" : "Tenaga gerak jangka pendek")
-    planTxt = planDir == 1 ? "BUY aktif SL " + f_price(planSL) + " TP " + f_price(planTP) : planDir == -1 ? "SELL aktif SL " + f_price(planSL) + " TP " + f_price(planTP) : "Belum ada rencana aktif"
-    f_row(12, "Rencana risiko", planTxt, planDir == 1 ? color.lime : planDir == -1 ? color.red : color.yellow, "Risiko " + str.tostring(riskAmount, "#,###.##") + " USDT per sinyal (" + str.tostring(riskPct, "#.0") + "% modal)")
+    planTxt = planDir == 1 ? "BUY aktif SL " + f_price(planSL) + " TP " + f_price(planTP) + " Qty " + str.tostring(planQty, "#.######") : planDir == -1 ? "SELL aktif SL " + f_price(planSL) + " TP " + f_price(planTP) + " Qty " + str.tostring(planQty, "#.######") : "Belum ada rencana aktif"
+    killTxt = consecSl >= 2 ? "STOP: 2 SL beruntun, berhenti hari ini" : consecSl == 1 ? "1 SL beruntun, hati-hati" : "Risiko " + str.tostring(riskAmount, "#,###.##") + " USDT per sinyal (" + str.tostring(riskPct, "#.0") + "% modal, maks 2%)"
+    f_row(12, "Rencana risiko", planTxt, consecSl >= 2 ? color.red : planDir == 1 ? color.lime : planDir == -1 ? color.red : color.yellow, killTxt)
     f_row(13, "Kapitulasi/Euforia", "BUY " + str.tostring(kapBuy) + "/5" + (kapBuy >= 4 ? " MUNCUL" : "") + " | SELL " + str.tostring(kapSell) + "/5" + (kapSell >= 4 ? " MUNCUL" : "") + " | " + lastSignalText + (lastSignalBar > 0 ? " (" + str.tostring(bar_index - lastSignalBar) + " bar)" : ""), kapBuy >= 4 ? color.lime : kapSell >= 4 ? color.red : color.yellow, kapBuy >= 4 ? "Penjual habis, siap beli" : kapSell >= 4 ? "Pembeli habis, siap jual" : "Belum 4/5; sinyal terakhir = riwayat")
     vsrTxt = showVolSR and not na(vsrPOC) ? "POC " + f_price(vsrPOC) + " | S " + (na(vsrSup) ? "—" : f_price(vsrSup)) + " | R " + (na(vsrRes) ? "—" : f_price(vsrRes)) : "Mati (grup 9)"
     vsrNote = showVolSR and not na(vsrPOC) ? (close > vsrVAH ? "Di atas area nilai, pembeli kuat" : close < vsrVAL ? "Di bawah area nilai, penjual kuat" : "Di dalam area nilai " + f_price(vsrVAL) + "–" + f_price(vsrVAH)) : "Zona volume support/resistance"
