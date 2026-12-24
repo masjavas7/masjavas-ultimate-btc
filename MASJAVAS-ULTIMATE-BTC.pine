@@ -223,18 +223,15 @@ bgcolor(sessAsia and not sessLondon and not sessNewYork ? color.new(color.green,
 bgcolor(sessLondon and not sessNewYork ? color.new(color.blue, 82) : na, title="Sesi London")
 bgcolor(sessNewYork and not sessLondon ? color.new(color.orange, 82) : na, title="Sesi New York")
 bgcolor(sessLondon and sessNewYork ? color.new(color.purple, 76) : na, title="Overlap London-New York")
-// v59 readability: label sesi + jam WIB dihitung dari jam lokal kota
-// (DST-aware): Asia 07-16, London 15-24/14-23, NY 20-05/19-04 WIB.
-f_wibHour(tz, h) => hour(timestamp(tz, year(time, tz), month(time, tz), dayofmonth(time, tz), h, 0), "Asia/Jakarta")
-f_wibRange(tz, sh, eh) => str.tostring(f_wibHour(tz, sh), "00") + "-" + (f_wibHour(tz, eh) == 0 ? "24" : str.tostring(f_wibHour(tz, eh), "00")) + " WIB"
-f_wibOverlap() => str.tostring(f_wibHour("America/New_York", 8), "00") + "-" + (f_wibHour("Europe/London", 17) == 0 ? "24" : str.tostring(f_wibHour("Europe/London", 17), "00")) + " WIB"
+// v61: label sesi dipersingkat atas permintaan owner — nama saja,
+// tanpa jam, supaya chart tidak ramai. Warna v59 dipertahankan.
 f_sessLabel(on, txt, col) =>
     if inSessLabels and on and not on[1] and bar_index > last_bar_index - 300
         label.new(bar_index, high, txt, style=label.style_label_down, color=color.new(col, 15), textcolor=color.white, size=size.normal)
-f_sessLabel(sessAsia, "ASIA " + f_wibRange("Asia/Tokyo", 9, 18), color.green)
-f_sessLabel(sessLondon, "LONDON " + f_wibRange("Europe/London", 8, 17), color.blue)
-f_sessLabel(sessNewYork and not sessLondon, "NEW YORK " + f_wibRange("America/New_York", 8, 17), color.orange)
-f_sessLabel(sessLondon and sessNewYork, "LONDON+NY RAMAI " + f_wibOverlap(), color.purple)
+f_sessLabel(sessAsia, "ASIA", color.green)
+f_sessLabel(sessLondon, "LONDON", color.blue)
+f_sessLabel(sessNewYork and not sessLondon, "NEW YORK", color.orange)
+f_sessLabel(sessLondon and sessNewYork, "LONDON+NY RAMAI", color.purple)
 // High/Low tiap sesi: reset di awal sesi, update selama sesi jalan,
 // disimpan sebagai sesi terakhir saat sesi selesai.
 var float asiaHi = na
@@ -324,7 +321,7 @@ minsNewYork = nowNewYork ? 9999 : f_minsTo(nyH, nyM, 8)
 nextSessName = minsAsia <= minsLondon and minsAsia <= minsNewYork ? "Asia" : minsLondon <= minsNewYork ? "London" : "New York"
 nextSessMins = math.min(minsAsia, math.min(minsLondon, minsNewYork))
 // v59: sesi aktif terbaru di depan; overlap disebut eksplisit.
-curSessTxt = nowLondon and nowNewYork ? "NY+London RAMAI" : nowNewYork ? "New York" : nowLondon and nowAsia ? "London (Asia s.d. 16.00 WIB)" : nowLondon ? "London" : nowAsia ? "Asia" : "Di luar sesi"
+curSessTxt = nowLondon and nowNewYork ? "NY+London RAMAI" : nowNewYork ? "New York" : nowLondon and nowAsia ? "London+Asia" : nowLondon ? "London" : nowAsia ? "Asia" : "Di luar sesi"
 // v58: range Asia terakhir dari bar 60 menit, agar terbaca di
 // harian/mingguan (arsiran tetap intraday saja). Reset tiap Asia
 // mulai; bertahan melewati London/New York sampai Asia berikutnya.
@@ -1039,7 +1036,7 @@ if barstate.isconfirmed
             boLastEventBar := bar_index
             boLastCol := color.red
             if inBoLabels and bar_index > last_bar_index - 30
-                label.new(bar_index, high, "BREAKOUT GAGAL\ntutup kembali di bawah " + boLevelName + " " + f_boPrice(boLevel), style=label.style_label_down, color=color.new(color.red, 0), textcolor=color.white, size=size.large)
+                label.new(bar_index, high, "GAGAL", style=label.style_label_down, color=color.new(color.red, 0), textcolor=color.white, size=size.large)
             boDir := 0
             boLevel := na
         else if low <= boLevel + atrVal * 0.1 and nz(low[1], low) > boLevel + atrVal * 0.1 and bar_index > boBar
@@ -1047,7 +1044,7 @@ if barstate.isconfirmed
             boLastEventBar := bar_index
             boLastCol := color.lime
             if inBoLabels and bar_index > last_bar_index - 30
-                label.new(bar_index, low, "RETEST BERTAHAN\n" + boLevelName + " " + f_boPrice(boLevel) + " jadi lantai", style=label.style_label_up, color=color.new(color.lime, 0), textcolor=color.black, size=size.large)
+                label.new(bar_index, low, "RETEST", style=label.style_label_up, color=color.new(color.lime, 0), textcolor=color.black, size=size.large)
             boBar := bar_index
     else if boDir == -1 and not na(boLevel)
         if close > boLevel
@@ -1055,7 +1052,7 @@ if barstate.isconfirmed
             boLastEventBar := bar_index
             boLastCol := color.lime
             if inBoLabels and bar_index > last_bar_index - 30
-                label.new(bar_index, low, "BREAKDOWN GAGAL\ntutup kembali di atas " + boLevelName + " " + f_boPrice(boLevel), style=label.style_label_up, color=color.new(color.lime, 0), textcolor=color.black, size=size.large)
+                label.new(bar_index, low, "GAGAL", style=label.style_label_up, color=color.new(color.lime, 0), textcolor=color.black, size=size.large)
             boDir := 0
             boLevel := na
         else if high >= boLevel - atrVal * 0.1 and nz(high[1], high) < boLevel - atrVal * 0.1 and bar_index > boBar
@@ -1063,7 +1060,7 @@ if barstate.isconfirmed
             boLastEventBar := bar_index
             boLastCol := color.red
             if inBoLabels and bar_index > last_bar_index - 30
-                label.new(bar_index, high, "RETEST BERTAHAN\n" + boLevelName + " " + f_boPrice(boLevel) + " jadi atap", style=label.style_label_down, color=color.new(color.red, 0), textcolor=color.white, size=size.large)
+                label.new(bar_index, high, "RETEST", style=label.style_label_down, color=color.new(color.red, 0), textcolor=color.white, size=size.large)
             boBar := bar_index
     if boDir == 0 and not na(boRes) and close > boRes
         boStrong = volRatio >= boVolThresh and close > boRes + atrVal * 0.1
@@ -1076,7 +1073,7 @@ if barstate.isconfirmed
         boLastEventBar := bar_index
         boLastCol := boStrong ? color.lime : color.yellow
         if inBoLabels and bar_index > last_bar_index - 30
-            label.new(bar_index, low, (boStrong ? "BREAKOUT NAIK TERKONFIRMASI\n" : "BREAKOUT LEMAH\n") + boResName + " " + f_boPrice(boRes) + " vol " + str.tostring(volRatio, "#.00") + "x", style=label.style_label_up, color=boStrong ? color.new(color.lime, 0) : color.new(color.yellow, 0), textcolor=color.black, size=size.large)
+            label.new(bar_index, low, boStrong ? "BREAKOUT" : "BREAKOUT LEMAH", style=label.style_label_up, color=boStrong ? color.new(color.lime, 0) : color.new(color.yellow, 0), textcolor=color.black, size=size.large)
     else if boDir == 0 and not na(boSup) and close < boSup
         boStrong = volRatio >= boVolThresh and close < boSup - atrVal * 0.1
         boDir := -1
@@ -1088,19 +1085,19 @@ if barstate.isconfirmed
         boLastEventBar := bar_index
         boLastCol := boStrong ? color.red : color.yellow
         if inBoLabels and bar_index > last_bar_index - 30
-            label.new(bar_index, high, (boStrong ? "BREAKDOWN TURUN TERKONFIRMASI\n" : "BREAKDOWN LEMAH\n") + boSupName + " " + f_boPrice(boSup) + " vol " + str.tostring(volRatio, "#.00") + "x", style=label.style_label_down, color=boStrong ? color.new(color.red, 0) : color.new(color.yellow, 0), textcolor=boStrong ? color.white : color.black, size=size.large)
+            label.new(bar_index, high, boStrong ? "BREAKDOWN" : "BREAKDOWN LEMAH", style=label.style_label_down, color=boStrong ? color.new(color.red, 0) : color.new(color.yellow, 0), textcolor=boStrong ? color.white : color.black, size=size.large)
     else if boDir == 0 and boTouchRes and not boTouchRes[1]
         boLastEvent := "DITOLAK, BUKAN BREAKOUT di " + boResName + " " + f_boPrice(boRes)
         boLastEventBar := bar_index
         boLastCol := color.red
         if inBoLabels and bar_index > last_bar_index - 30
-            label.new(bar_index, high, "DITOLAK, BUKAN BREAKOUT\n" + boResName + " " + f_boPrice(boRes), style=label.style_label_down, color=color.new(color.red, 0), textcolor=color.white, size=size.large)
+            label.new(bar_index, high, "DITOLAK", style=label.style_label_down, color=color.new(color.red, 0), textcolor=color.white, size=size.large)
     else if boDir == 0 and boTouchSup and not boTouchSup[1]
         boLastEvent := "DITOLAK, BUKAN BREAKDOWN di " + boSupName + " " + f_boPrice(boSup)
         boLastEventBar := bar_index
         boLastCol := color.lime
         if inBoLabels and bar_index > last_bar_index - 30
-            label.new(bar_index, low, "DITOLAK, BUKAN BREAKDOWN\n" + boSupName + " " + f_boPrice(boSup), style=label.style_label_up, color=color.new(color.lime, 0), textcolor=color.black, size=size.large)
+            label.new(bar_index, low, "DITOLAK", style=label.style_label_up, color=color.new(color.lime, 0), textcolor=color.black, size=size.large)
 // Status live candle berjalan (jujur: belum terkonfirmasi)
 boNearRes = not na(boRes) and close < boRes and boRes - close <= atrVal * 0.25
 boNearSup = not na(boSup) and close > boSup and close - boSup <= atrVal * 0.25
@@ -1109,27 +1106,27 @@ boLiveNote = ""
 var color boLiveCol = color.yellow
 if not barstate.isconfirmed
     if not na(boRes) and close >= boRes
-        boLiveTxt := "TEMBUS " + boResName + " " + f_boPrice(boRes) + ", BELUM TERKONFIRMASI"
+        boLiveTxt := "TEMBUS? " + boResName + " " + f_boPrice(boRes)
         boLiveNote := "Tunggu candle tutup, vol " + str.tostring(volRatio, "#.00") + "x"
         boLiveCol := color.yellow
     else if not na(boSup) and close <= boSup
-        boLiveTxt := "TEMBUS " + boSupName + " " + f_boPrice(boSup) + ", BELUM TERKONFIRMASI"
+        boLiveTxt := "TEMBUS? " + boSupName + " " + f_boPrice(boSup)
         boLiveNote := "Tunggu candle tutup, vol " + str.tostring(volRatio, "#.00") + "x"
         boLiveCol := color.yellow
     else if boTouchRes
-        boLiveTxt := "SENTUH " + boResName + " " + f_boPrice(boRes) + ", BELUM BREAKOUT"
+        boLiveTxt := "SENTUH " + boResName + " " + f_boPrice(boRes)
         boLiveNote := "Baru menyentuh tembok atas"
         boLiveCol := color.yellow
     else if boTouchSup
-        boLiveTxt := "SENTUH " + boSupName + " " + f_boPrice(boSup) + ", BELUM BREAKDOWN"
+        boLiveTxt := "SENTUH " + boSupName + " " + f_boPrice(boSup)
         boLiveNote := "Baru menyentuh lantai bawah"
         boLiveCol := color.yellow
     else if boNearRes
-        boLiveTxt := "MENDEKATI RESISTANCE " + boResName + " " + f_boPrice(boRes)
+        boLiveTxt := "DEKAT R " + boResName + " " + f_boPrice(boRes)
         boLiveNote := "Dekat tembok atas, waspada"
         boLiveCol := color.yellow
     else if boNearSup
-        boLiveTxt := "MENDEKATI SUPPORT " + boSupName + " " + f_boPrice(boSup)
+        boLiveTxt := "DEKAT S " + boSupName + " " + f_boPrice(boSup)
         boLiveNote := "Dekat lantai bawah, waspada"
         boLiveCol := color.yellow
 boStatusTxt = boLiveTxt != "" ? boLiveTxt : boLastEvent != "" and bar_index - boLastEventBar <= 30 ? boLastEvent : "Belum ada breakout"
@@ -1251,13 +1248,13 @@ if barstate.islast
         if vsrSupIdx >= 0
             array.push(vsrBoxes, box.new(vsrX1, vsrLo + vsrBinH * (vsrSupIdx + 1), vsrX2, vsrLo + vsrBinH * vsrSupIdx, border_color=color.new(color.lime, 20), bgcolor=color.new(color.lime, 82)))
             if vsrSupIdx != vsrPocIdx
-                array.push(vsrLabels, label.new(vsrX2, vsrSup, "SUPPORT VOLUME  " + str.tostring(math.round(vsrSup), "#,###"), style=label.style_label_left, color=color.new(color.lime, 0), textcolor=color.black, size=size.normal))
+                array.push(vsrLabels, label.new(vsrX2, vsrSup, "S VOL  " + str.tostring(math.round(vsrSup), "#,###"), style=label.style_label_left, color=color.new(color.lime, 0), textcolor=color.black, size=size.normal))
         if vsrResIdx >= 0
             array.push(vsrBoxes, box.new(vsrX1, vsrLo + vsrBinH * (vsrResIdx + 1), vsrX2, vsrLo + vsrBinH * vsrResIdx, border_color=color.new(color.red, 20), bgcolor=color.new(color.red, 82)))
             if vsrResIdx != vsrPocIdx
-                array.push(vsrLabels, label.new(vsrX2, vsrRes, "RESISTANCE VOLUME  " + str.tostring(math.round(vsrRes), "#,###"), style=label.style_label_left, color=color.new(color.red, 0), textcolor=color.white, size=size.normal))
+                array.push(vsrLabels, label.new(vsrX2, vsrRes, "R VOL  " + str.tostring(math.round(vsrRes), "#,###"), style=label.style_label_left, color=color.new(color.red, 0), textcolor=color.white, size=size.normal))
         array.push(vsrLines, line.new(vsrX1, vsrPOC, vsrX2, vsrPOC, color=color.new(color.yellow, 0), width=2))
-        array.push(vsrLabels, label.new(vsrX2, vsrPOC, "POC VOLUME  " + str.tostring(math.round(vsrPOC), "#,###"), style=label.style_label_left, color=color.new(color.yellow, 0), textcolor=color.black, size=size.normal))
+        array.push(vsrLabels, label.new(vsrX2, vsrPOC, "POC  " + str.tostring(math.round(vsrPOC), "#,###"), style=label.style_label_left, color=color.new(color.yellow, 0), textcolor=color.black, size=size.normal))
         array.push(vsrLines, line.new(vsrX1, vsrVAH, vsrX2, vsrVAH, color=color.new(color.aqua, 25), style=line.style_dashed))
         array.push(vsrLabels, label.new(vsrX2, vsrVAH, "VAH  " + str.tostring(math.round(vsrVAH), "#,###"), style=label.style_label_left, color=color.new(color.aqua, 0), textcolor=color.black, size=size.small))
         array.push(vsrLines, line.new(vsrX1, vsrVAL, vsrX2, vsrVAL, color=color.new(color.aqua, 25), style=line.style_dashed))
@@ -1334,8 +1331,8 @@ if showDash and barstate.islast
         f_row(13, "Zona vol S/R", vsrTxt, showVolSR and not na(vsrVAH) and close > vsrVAH ? color.lime : showVolSR and not na(vsrVAL) and close < vsrVAL ? color.red : color.yellow, vsrNote)
     nextSessTxt = nextSessMins >= 60 ? "±" + str.tostring(math.floor(nextSessMins / 60)) + "j" + str.tostring(nextSessMins % 60) + "m" : "±" + str.tostring(nextSessMins) + "m"
     sessPrefix = nowNewYork ? "NY" : nowLondon ? "London" : nowAsia ? "Asia" : "Harga"
-    asiaTxt = na(asiaHiUse) or na(asiaLoUse) ? "Asia: belum ada" : "Asia " + f_price(asiaLoUse) + "–" + f_price(asiaHiUse) + " " + (sweptLoUse and close > asiaLoUse ? "sweep bawah+reclaim, waspada pantul" : sweptHiUse and close < asiaHiUse ? "sweep atas+ditolak, waspada turun" : close > asiaHiUse ? sessPrefix + " di atas, bias naik" : close < asiaLoUse ? sessPrefix + " di bawah, bias turun" : "di dalam range, belum arah")
-    f_row(14, "Sesi/Asia", curSessTxt + " " + str.format_time(timenow, "HH:mm", "Asia/Jakarta") + " WIB, " + nextSessName + " " + nextSessTxt + " | " + asiaTxt, na(asiaHiUse) ? color.white : sweptLoUse and close > asiaLoUse ? color.lime : sweptHiUse and close < asiaHiUse ? color.red : close > asiaHiUse ? color.lime : close < asiaLoUse ? color.red : color.yellow, nowLondon and nowNewYork ? "Overlap paling ramai; konteks" : "Konteks sesi, bukan sinyal")
+    asiaTxt = na(asiaHiUse) or na(asiaLoUse) ? "Asia: belum ada" : "Asia " + f_price(asiaLoUse) + "–" + f_price(asiaHiUse) + " " + (sweptLoUse and close > asiaLoUse ? "sweep bawah, waspada pantul" : sweptHiUse and close < asiaHiUse ? "sweep atas, waspada turun" : close > asiaHiUse ? sessPrefix + " di atas, bias naik" : close < asiaLoUse ? sessPrefix + " di bawah, bias turun" : "dalam range, belum arah")
+    f_row(14, "Sesi/Asia", curSessTxt + ", " + nextSessName + " " + nextSessTxt + " | " + asiaTxt, na(asiaHiUse) ? color.white : sweptLoUse and close > asiaLoUse ? color.lime : sweptHiUse and close < asiaHiUse ? color.red : close > asiaHiUse ? color.lime : close < asiaLoUse ? color.red : color.yellow, nowLondon and nowNewYork ? "Overlap ramai" : "Konteks, bukan sinyal")
     msLeft = math.max(time_close - timenow, 0)
     leftTxt = msLeft >= 86400000 ? str.tostring(msLeft / 86400000, "#.0") + " hari" : msLeft >= 3600000 ? str.tostring(msLeft / 3600000, "#.0") + " jam" : str.tostring(math.floor(msLeft / 60000)) + " mnt " + str.tostring(math.floor(msLeft % 60000 / 1000)) + " dtk"
     f_row(15, "Update", str.format_time(timenow, "HH:mm:ss", "Asia/Jakarta") + " WIB, tutup " + leftTxt, color.white, "Ikut timeframe " + tfName)
