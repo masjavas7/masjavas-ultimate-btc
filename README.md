@@ -1,5 +1,27 @@
 # MASJAVAS ULTIMATE BTC — All-in-One
 
+## Pembaruan v57 (24 Des 2026) — Zona sesi Asia/London/New York
+
+- Zona sesi trading: arsir latar Asia (Tokyo 09.00-18.00), London
+  (08.00-17.00 Europe/London), New York (08.00-17.00 America/New_York),
+  DST-aware; overlap London+NY ungu = paling ramai. Label kecil di awal
+  sesi. Arsiran hanya intraday; dashboard tetap terbaca di harian/mingguan.
+- Garis High/Low sesi berjalan/terakhir (acuan liquidity sweep).
+- Dashboard Lengkap 16 -> 18 baris: "Sesi trading" (sesi kini + jam WIB +
+  sesi berikutnya) dan "Range Asia vs sesi" (Asia H/L, sweep lalu reclaim
+  = waspada pantul, sweep atas ditolak = waspada turun, di atas/bawah
+  range Asia = bias sesi). Ringkas tetap 6 baris inti.
+- Baris Kekuatan volume kini menampilkan frekuensi rem anti-overtrading:
+  "Rem aktif X/100 bar".
+- Grup pengaturan baru "10. Zona Sesi Trading": toggle master, per sesi,
+  label, garis H/L. Preset Bersih tetap bersih.
+- Konteks/lokasi saja: logika sinyal/skor TIDAK berubah, backtest v50
+  tetap berlaku. Risiko maks 2%, anti-repaint, paper only.
+- Alert aktif: dicoba dibuat di akun Basic 24 Des 2026, ditolak
+  TradingView ("limit of 0 technical alerts"). alertcondition di kode
+  siap dipakai bila plan naik (Essential 20 alert).
+- Jurnal paper trading: lihat JURNAL-PAPER-TRADING.md di bundle ini.
+
 ## Pembaruan v56 (24 Des 2026) — Audit terhadap skill trading terbaru
 
 Indikator dibaca ulang baris demi baris terhadap skill trading yang baru
