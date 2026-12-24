@@ -1,5 +1,109 @@
 # MASJAVAS ULTIMATE BTC — All-in-One
 
+## Pembaruan v62 (24 Des 2026) — Breakout tidak hilang, status tidak ambigu
+
+Masalah nyata 24 Des 2026 19:00 WIB: candle 4 jam tutup 48.318,37 di
+atas R1 48.099 = breakout terkonfirmasi, tetapi dashboard v61 langsung
+beralih menampilkan "DEKAT R Asia High 48,487" dan kata BREAKOUT
+hilang. Owner bingung: status sah tertimpa status level berikutnya.
+
+Perbaikan v62:
+
+- **State breakout persisten.** Sekali candle tutup menembus level,
+  status BREAKOUT/BREAKDOWN (atau versi LEMAH) ditahan di dashboard
+  dan label chart sampai (a) candle tutup kembali melewati level itu
+  ke arah gagal, atau (b) candle tutup menembus tembok berikutnya
+  sehingga state naik kelas ke level baru. Tidak ada kedaluwarsa
+  diam-diam; tanggal+jam tutup selalu ditampilkan supaya umur
+  breakout terbaca.
+- **Dashboard dua lapis.** Baris Breakout menampilkan level yang
+  SUDAH tembus lalu tembok berikutnya, mis. "BREAKOUT R1 48,099 →
+  Asia High 48,487", dengan keterangan "Tutup 24/12 19:00 WIB vol
+  tutup 1.13x | Retest/gagal tutup <48,099 | Target 48,487 |
+  Berikutnya: DEKAT R Asia High 48,487 | POC ...". Status live level
+  berikutnya (DEKAT/SENTUH/TEMBUS?) hanya tampil sebagai
+  "Berikutnya:", tidak pernah menimpa status yang sudah sah.
+- **Keputusan TUNGGU RETEST eksplisit.** Sesudah breakout/breakdown
+  terkonfirmasi, keputusan menjadi TUNGGU RETEST (bukan WATCH yang
+  membingungkan). SIAP BUY/SELL jalur breakout hanya muncul bila
+  retest bertahan terkonfirmasi candle tutup DAN gerbang lolos:
+  skor ≥55 (BUY) / ≤45 (SELL), ADX ≥ minimum (default 20), rem
+  cooldown/chop tidak aktif. Gerbang tidak dilonggarkan. Sinyal
+  BUY/SELL penuh dan skor tidak diubah.
+- **Volume dibedakan jalan vs tutup.** Baris Volume menampilkan
+  volume candle berjalan (belum final, kecil di awal candle) dan
+  rasio candle tutup terakhir beserta kelasnya, mis. "LEMAH jalan |
+  tutup 1.13x DI ATAS RATA-RATA". "vol tutup" di baris Breakout
+  adalah volume final candle yang menembus level.
+- **Audit ambiguitas.** Semua status diperiksa satu arti tegas:
+  alasan SIAP dari retest tidak lagi berbunyi "zona murah/mahal";
+  baris Skor mengikuti keadaan retest; "vol jalan" dibedakan dari
+  volume tutup; simpulan/syarat sesudah retest bertahan berbunyi
+  "retest ok, gerbang belum" (bukan "tunggu retest"); syarat WATCH
+  ditulis persis ≥55/≤45; Kekuatan skor tepat 50 berarah NETRAL;
+  kelas volume melekat pada angka jalan dan tutup; catatan peristiwa
+  lama yang berdampingan dengan DEKAT menyebut nama+harga levelnya.
+
+### Tabel Definisi Status (v62)
+
+Level acuan dihitung dari tutup candle sebelumnya: resistance
+terdekat di atasnya dari Pivot R1/R2, Asia High (hanya sesudah sesi
+Asia selesai), Donchian-20 high bar sebelumnya; support cerminannya
+S1/S2, Asia Low, Donchian-20 low. Nama + harga level selalu tampil.
+
+| Status | Arti persis |
+|---|---|
+| DEKAT R / DEKAT S | Candle berjalan, harga belum menyentuh level, jarak ≤0,25 ATR. Belum breakout/breakdown. |
+| SENTUH | Candle berjalan, wick menyentuh/melewati level tetapi harga berjalan kembali ke sisi dalam. Belum breakout/breakdown. |
+| TEMBUS? | Candle berjalan, harga sementara sudah melewati level. Tanda tanya wajib: belum sah sampai candle tutup. |
+| BREAKOUT | Candle TUTUP di atas resistance, volume tutup ≥ ambang (default 1,0x rata-rata) DAN tutup > level + 0,1 ATR. |
+| BREAKOUT LEMAH | Candle tutup tetap di atas resistance, tetapi volume tutup < ambang ATAU tutup hanya ≤ level + 0,1 ATR. Arah sah, kualitas lemah. |
+| BREAKDOWN / BREAKDOWN LEMAH | Cermin persis BREAKOUT di support. |
+| DITOLAK, BUKAN BREAKOUT/BREAKDOWN | Tidak ada state aktif; candle menyentuh level lalu tutup kembali ke sisi dalam. |
+| BREAKOUT GAGAL / BREAKDOWN GAGAL | Sesudah state aktif, candle tutup kembali melewati level ke arah gagal; state dibersihkan. |
+| RETEST BERTAHAN | Sesudah breakout, candle tutup berikutnya turun menyentuh area level (low ≤ level + 0,1 ATR) tetapi tutup tetap di atas level; cermin untuk breakdown. Dicatat sekali sampai gagal/naik kelas. |
+| Belum ada breakout | Tidak ada state aktif, tidak ada status live, tidak ada peristiwa dalam 30 bar terakhir. |
+
+Keputusan (urutan prioritas persis): BUY/SELL penuh (tren + MTF +
+skor ≥60/≤40 + ADX ≥20 + lokasi/RR layak, hanya candle
+terkonfirmasi) → SIAP BUY/SELL jalur retest breakout (retest
+bertahan tutup + skor ≥55/≤45 + ADX ≥ minimum + rem lepas) →
+TUNGGU RETEST (state breakout aktif, syarat SIAP belum lengkap) →
+SIAP BUY/SELL zona murah/mahal lama → WATCH NAIK (skor ≥55) / WATCH
+TURUN (skor ≤45) / WATCH (squeeze, skor tengah) → TUNGGU. Keputusan
+dashboard dievaluasi live; bila candle belum tutup keterangan
+menambah "· belum tutup". Rem: cooldown arah sama 10 bar sesudah
+STOP LOSS KENA; chop bila rasio volume berjalan <0,5x.
+
+Kekuatan = jarak skor dari titik ragu 50 (skor 76 → 52% NAIK), bukan
+probabilitas menang; arah NAIK bila skor >50, TURUN bila <50,
+NETRAL bila tepat 50. Kelas volume (rasio terhadap SMA20 volume):
+≥1,5x SPIKE, ≥1,0x DI ATAS RATA-RATA, ≥0,7x NORMAL, <0,7x LEMAH;
+"jalan" = candle sekarang belum final, "tutup" = candle tutup
+terakhir. Sesi Asia (Tokyo 09:00–18:00), London (08:00–17:00
+Europe/London), New York (08:00–17:00 America/New_York), DST-aware;
+label chart nama saja tanpa jam; sesi adalah konteks, bukan sinyal.
+Alert breakout hanya untuk BREAKOUT/BREAKDOWN kuat, bukan LEMAH.
+
+Terverifikasi di chart owner (BINANCE:BTCUSDT 4 jam, layout MASJAVAS
+BTC) 24 Des 2026: editor versi 83 tersimpan 19:19 WIB, compile
+bersih selain warning lama shadowing s1 baris 940. Snapshot sebelum
+19:13 WIB membuktikan masalah v61 (Breakout "DEKAT R Asia High
+48,487", keputusan WATCH NAIK). Snapshot sesudah 19:19 dan 19:22 WIB
+membaca: Breakout "BREAKOUT R1 48,099 → Asia High 48,487", keterangan
+"Tutup 24/12 19:00 WIB vol tutup 1.13x | Retest/gagal tutup <48,099
+| Target 48,487" (19:22 ditambah "Berikutnya: DEKAT R Asia High
+48,487" saat harga mendekati tembok berikut — dua lapis bekerja),
+KEPUTUSAN "TUNGGU RETEST" ("Breakout R1, belum masuk · belum
+tutup"), Volume ".09x" jalan LEMAH dengan "tutup 1.13x DI ATAS
+RATA-RATA", Sesi "London, New York ±38m | Asia 46,890–48,487 dalam
+range, belum arah". Volume tutup nyata 1,13x sehingga status sahnya
+BREAKOUT, bukan BREAKOUT LEMAH. Sweep 5m/15m/30m/1h/4h/1d/1w tanpa
+error runtime/timeout, chart kembali 4 jam, layout "All changes
+saved", satu instance, pengaturan owner utuh (Lengkap/Kiri
+Bawah/Kecil, panel volume Kanan Atas/Sedang), calc_bars_count=1200.
+Paper only, risiko maks 2%, anti-repaint.
+
 ## Pembaruan v61 (24 Des 2026) — Bersih-rapi: tulisan dipersingkat
 
 Atas permintaan owner (chart terlalu ramai): label zona sesi cukup
@@ -225,7 +329,7 @@ rencana entry / STOP LOSS / TAKE PROFIT + ukuran posisi.
 
 ## File
 
-- `MASJAVAS-ULTIMATE-BTC.pine` — indikator utama (v55).
+- `MASJAVAS-ULTIMATE-BTC.pine` — indikator utama (v62).
 - `MASJAVAS-ULTIMATE-BTC-STRATEGY.pine` — strategi pendamping untuk backtest
   di Strategy Tester, logika sinyal sama dengan indikator.
 
