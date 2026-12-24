@@ -29,6 +29,12 @@
 // (kiri/kanan/tengah, atas/bawah), ukuran Kecil/Sedang/Besar.
 // Panel volume melayang juga bisa dipindah, diperkecil/diperbesar,
 // atau disembunyikan. Atur di grup "8. Tabel & Panel (lipat/pindah)".
+// v55: ZONA SUPPORT/RESISTANCE BERBASIS VOLUME (gabungan konsep
+// Vol S/R Zones, implementasi orisinal): profil volume rentang
+// terakhir -> POC (harga volume terbesar), Value Area 70%
+// (VAH/VAL), zona HVN terkuat di atas harga = resistance volume,
+// di bawah harga = support volume. Hanya tampilan + info level
+// dashboard; skor/sinyal TIDAK berubah (backtest v50 tetap berlaku).
 // Nilai legenda disembunyikan (display.pane)
 // agar tidak menimpa tabel. Logika sinyal/skor TIDAK berubah.
 //
@@ -108,12 +114,19 @@ riskPct     = input.float(1.0, "Risiko per sinyal (% modal)", minval=0.1, maxval
 
 // ── 8. Dashboard ───────────────────────────────────────────────────
 grpDash = "8. Tabel & Panel (lipat / pindah / kecilkan)"
-dashMode = input.string("Lengkap", "Mode tabel keputusan", options=["Lengkap", "Ringkas", "Sembunyi"], group=grpDash, tooltip="Lengkap = 15 baris semua info. Ringkas = 6 baris inti saja (Posisi, Keputusan, Kekuatan, Skor, Level, Syarat berubah). Sembunyi = tabel hilang, chart bersih.")
+dashMode = input.string("Lengkap", "Mode tabel keputusan", options=["Lengkap", "Ringkas", "Sembunyi"], group=grpDash, tooltip="Lengkap = 16 baris semua info. Ringkas = 6 baris inti saja (Posisi, Keputusan, Kekuatan, Skor, Level, Syarat berubah). Sembunyi = tabel hilang, chart bersih.")
 dashPos  = input.string("Kanan Atas", "Posisi tabel keputusan", options=["Kanan Atas", "Kiri Atas", "Kanan Bawah", "Kiri Bawah", "Tengah Atas"], group=grpDash)
 dashSize = input.string("Sedang", "Ukuran tabel keputusan", options=["Kecil", "Sedang", "Besar"], group=grpDash, tooltip="Kecil = huruf dirapatkan, tabel lebih sempit. Sedang = bawaan terbaca. Besar = huruf paling besar.")
 volShow  = input.bool(true, "Panel volume melayang tampil", group=grpDash, tooltip="Matikan untuk menyembunyikan panel VOLUME 30 BAR.")
 volPos   = input.string("Kiri Bawah", "Posisi panel volume", options=["Kiri Bawah", "Kanan Bawah", "Kiri Atas", "Kanan Atas", "Tengah Bawah"], group=grpDash)
 volSize  = input.string("Sedang", "Ukuran panel volume", options=["Kecil", "Sedang", "Besar"], group=grpDash)
+
+// ── 9. Zona volume S/R ─────────────────────────────────────────────
+grpVolSR = "9. Zona Volume Support/Resistance"
+inVolSR    = input.bool(true, "Zona S/R berbasis volume (POC/VAH/VAL)", group=grpVolSR, tooltip="Profil volume rentang terakhir: POC = harga volume terbesar, VAH/VAL = batas area nilai, zona hijau/merah = support/resistance volume terkuat.")
+volSRLen   = input.int(200, "Rentang profil volume (bar)", minval=50, maxval=500, group=grpVolSR)
+volSRBins  = input.int(24, "Baris harga profil (bins)", minval=10, maxval=50, group=grpVolSR)
+volSRVAPct = input.int(70, "Value Area (%)", minval=50, maxval=90, group=grpVolSR)
 f_pos(txt) =>
     txt == "Kiri Atas" ? position.top_left : txt == "Kanan Bawah" ? position.bottom_right : txt == "Kiri Bawah" ? position.bottom_left : txt == "Tengah Atas" ? position.top_center : txt == "Tengah Bawah" ? position.bottom_center : position.top_right
 
@@ -147,6 +160,7 @@ showDiv             = isManual ? inDiv : isTrader
 showSignals         = inSignals
 showPlan            = inPlan
 showDash            = dashMode != "Sembunyi"
+showVolSR           = inVolSR
 
 // ═══ TREN ══════════════════════════════════════════════════════════
 ema20  = ta.ema(close, 20)
@@ -769,12 +783,102 @@ alertcondition(volSpike and not volSpike[1] and barstate.isconfirmed, "Volume sp
 alertcondition(slHit and barstate.isconfirmed, "STOP LOSS KENA", "Harga menyentuh stop loss rencana terakhir {{ticker}} {{interval}}")
 alertcondition(tpHit and barstate.isconfirmed, "TAKE PROFIT KENA", "Harga menyentuh take profit rencana terakhir {{ticker}} {{interval}}")
 
-// ═══ DASHBOARD (v52 15 baris; v54 Lengkap/Ringkas/Sembunyi) ═══════
+// ═══ ZONA VOLUME S/R (v55, orisinal) ══════════════════════════════
+// Dihitung hanya di bar terakhir: volume tiap bar rentang terakhir
+// dimasukkan ke bin harga (typical price). POC = bin volume terbesar.
+// Value Area diperluas dari POC ke tetangga lebih besar sampai
+// mencapai % target. HVN terkuat di atas/bawah harga = zona
+// resistance/support volume. Gambar dihapus-dibuat ulang tiap tick
+// bar terakhir agar tidak menumpuk. Skor/sinyal tidak diubah.
+var float vsrPOC = na
+var float vsrVAH = na
+var float vsrVAL = na
+var float vsrSup = na
+var float vsrRes = na
+var array<box> vsrBoxes = array.new<box>()
+var array<line> vsrLines = array.new<line>()
+var array<label> vsrLabels = array.new<label>()
+if barstate.islast
+    for b in vsrBoxes
+        box.delete(b)
+    for l in vsrLines
+        line.delete(l)
+    for lb in vsrLabels
+        label.delete(lb)
+    array.clear(vsrBoxes)
+    array.clear(vsrLines)
+    array.clear(vsrLabels)
+    if showVolSR
+        vsrLo = low
+        vsrHi = high
+        for i = 0 to volSRLen - 1
+            vsrLo := math.min(vsrLo, low[i])
+            vsrHi := math.max(vsrHi, high[i])
+        vsrBinH = (vsrHi - vsrLo) / volSRBins
+        vsrBins = array.new<float>(volSRBins, 0.0)
+        vsrTotal = 0.0
+        for i = 0 to volSRLen - 1
+            vsrIdx = vsrBinH > 0 ? math.min(volSRBins - 1, math.max(0, int(math.floor((hlc3[i] - vsrLo) / vsrBinH)))) : 0
+            array.set(vsrBins, vsrIdx, array.get(vsrBins, vsrIdx) + nz(volume[i]))
+            vsrTotal += nz(volume[i])
+        vsrPocIdx = 0
+        vsrPocVol = -1.0
+        vsrSupIdx = -1
+        vsrSupVol = -1.0
+        vsrResIdx = -1
+        vsrResVol = -1.0
+        for i = 0 to volSRBins - 1
+            vsrCenter = vsrLo + vsrBinH * (i + 0.5)
+            vsrV = array.get(vsrBins, i)
+            if vsrV > vsrPocVol
+                vsrPocVol := vsrV
+                vsrPocIdx := i
+            if vsrCenter < close and vsrV > vsrSupVol
+                vsrSupVol := vsrV
+                vsrSupIdx := i
+            if vsrCenter > close and vsrV > vsrResVol
+                vsrResVol := vsrV
+                vsrResIdx := i
+        vsrVaLo = vsrPocIdx
+        vsrVaHi = vsrPocIdx
+        vsrVaVol = vsrPocVol
+        vsrTarget = vsrTotal * volSRVAPct / 100
+        while vsrVaVol < vsrTarget and (vsrVaLo > 0 or vsrVaHi < volSRBins - 1)
+            vsrDownV = vsrVaLo > 0 ? array.get(vsrBins, vsrVaLo - 1) : -1.0
+            vsrUpV = vsrVaHi < volSRBins - 1 ? array.get(vsrBins, vsrVaHi + 1) : -1.0
+            if vsrUpV >= vsrDownV
+                vsrVaHi += 1
+                vsrVaVol += math.max(vsrUpV, 0.0)
+            else
+                vsrVaLo -= 1
+                vsrVaVol += math.max(vsrDownV, 0.0)
+        vsrPOC := vsrLo + vsrBinH * (vsrPocIdx + 0.5)
+        vsrVAL := vsrLo + vsrBinH * vsrVaLo
+        vsrVAH := vsrLo + vsrBinH * (vsrVaHi + 1)
+        vsrSup := vsrSupIdx >= 0 ? vsrLo + vsrBinH * (vsrSupIdx + 0.5) : na
+        vsrRes := vsrResIdx >= 0 ? vsrLo + vsrBinH * (vsrResIdx + 0.5) : na
+        vsrX1 = bar_index - 60
+        vsrX2 = bar_index + 30
+        if vsrSupIdx >= 0
+            array.push(vsrBoxes, box.new(vsrX1, vsrLo + vsrBinH * (vsrSupIdx + 1), vsrX2, vsrLo + vsrBinH * vsrSupIdx, border_color=color.new(color.lime, 20), bgcolor=color.new(color.lime, 82)))
+            array.push(vsrLabels, label.new(vsrX2, vsrSup, "SUPPORT VOLUME  " + str.tostring(math.round(vsrSup), "#,###"), style=label.style_label_left, color=color.new(color.lime, 0), textcolor=color.black, size=size.normal))
+        if vsrResIdx >= 0
+            array.push(vsrBoxes, box.new(vsrX1, vsrLo + vsrBinH * (vsrResIdx + 1), vsrX2, vsrLo + vsrBinH * vsrResIdx, border_color=color.new(color.red, 20), bgcolor=color.new(color.red, 82)))
+            if vsrResIdx != vsrPocIdx
+                array.push(vsrLabels, label.new(vsrX2, vsrRes, "RESISTANCE VOLUME  " + str.tostring(math.round(vsrRes), "#,###"), style=label.style_label_left, color=color.new(color.red, 0), textcolor=color.white, size=size.normal))
+        array.push(vsrLines, line.new(vsrX1, vsrPOC, vsrX2, vsrPOC, color=color.new(color.yellow, 0), width=2))
+        array.push(vsrLabels, label.new(vsrX2, vsrPOC, "POC VOLUME  " + str.tostring(math.round(vsrPOC), "#,###"), style=label.style_label_left, color=color.new(color.yellow, 0), textcolor=color.black, size=size.normal))
+        array.push(vsrLines, line.new(vsrX1, vsrVAH, vsrX2, vsrVAH, color=color.new(color.aqua, 25), style=line.style_dashed))
+        array.push(vsrLabels, label.new(vsrX2, vsrVAH, "VAH  " + str.tostring(math.round(vsrVAH), "#,###"), style=label.style_label_left, color=color.new(color.aqua, 0), textcolor=color.black, size=size.small))
+        array.push(vsrLines, line.new(vsrX1, vsrVAL, vsrX2, vsrVAL, color=color.new(color.aqua, 25), style=line.style_dashed))
+        array.push(vsrLabels, label.new(vsrX2, vsrVAL, "VAL  " + str.tostring(math.round(vsrVAL), "#,###"), style=label.style_label_left, color=color.new(color.aqua, 0), textcolor=color.black, size=size.small))
+
+// ═══ DASHBOARD (v55 16 baris; v54 Lengkap/Ringkas/Sembunyi) ═══════
 dashRingkas = dashMode == "Ringkas"
 dashTxtSize  = dashSize == "Kecil" ? size.small : dashSize == "Besar" ? size.large : size.normal
 dashBigSize  = dashSize == "Kecil" ? size.normal : dashSize == "Besar" ? size.huge : size.large
 dashNoteSize = dashSize == "Kecil" ? size.small : size.normal
-var table dash = table.new(f_pos(dashPos), showDash ? 3 : 1, showDash ? (dashRingkas ? 6 : 15) : 1, bgcolor=showDash ? color.new(color.black, 0) : color.new(color.black, 100), border_width=showDash ? 2 : 0, border_color=color.new(color.white, 40))
+var table dash = table.new(f_pos(dashPos), showDash ? 3 : 1, showDash ? (dashRingkas ? 6 : 16) : 1, bgcolor=showDash ? color.new(color.black, 0) : color.new(color.black, 100), border_width=showDash ? 2 : 0, border_color=color.new(color.white, 40))
 f_cellBg(col) =>
     col == color.red ? color.rgb(153, 27, 27) : col == color.lime ? color.rgb(22, 101, 52) : col == color.yellow ? color.rgb(146, 64, 14) : color.rgb(31, 41, 55)
 f_row(row, name, value, col, note) =>
@@ -832,6 +936,9 @@ if showDash and barstate.islast
     planTxt = planDir == 1 ? "BUY aktif SL " + f_price(planSL) + " TP " + f_price(planTP) : planDir == -1 ? "SELL aktif SL " + f_price(planSL) + " TP " + f_price(planTP) : "Belum ada rencana aktif"
     f_row(12, "Rencana risiko", planTxt, planDir == 1 ? color.lime : planDir == -1 ? color.red : color.yellow, "Risiko " + str.tostring(riskAmount, "#,###.##") + " USDT per sinyal (" + str.tostring(riskPct, "#.0") + "% modal)")
     f_row(13, "Kapitulasi/Euforia", "BUY " + str.tostring(kapBuy) + "/5" + (kapBuy >= 4 ? " MUNCUL" : "") + " | SELL " + str.tostring(kapSell) + "/5" + (kapSell >= 4 ? " MUNCUL" : "") + " | " + lastSignalText + (lastSignalBar > 0 ? " (" + str.tostring(bar_index - lastSignalBar) + " bar)" : ""), kapBuy >= 4 ? color.lime : kapSell >= 4 ? color.red : color.yellow, kapBuy >= 4 ? "Penjual habis, siap beli" : kapSell >= 4 ? "Pembeli habis, siap jual" : "Belum 4/5; sinyal terakhir = riwayat")
+    vsrTxt = showVolSR and not na(vsrPOC) ? "POC " + f_price(vsrPOC) + " | S " + (na(vsrSup) ? "—" : f_price(vsrSup)) + " | R " + (na(vsrRes) ? "—" : f_price(vsrRes)) : "Mati (grup 9)"
+    vsrNote = showVolSR and not na(vsrPOC) ? (close > vsrVAH ? "Di atas area nilai, pembeli kuat" : close < vsrVAL ? "Di bawah area nilai, penjual kuat" : "Di dalam area nilai " + f_price(vsrVAL) + "–" + f_price(vsrVAH)) : "Zona volume support/resistance"
+    f_row(14, "Zona volume S/R", vsrTxt, showVolSR and not na(vsrVAH) and close > vsrVAH ? color.lime : showVolSR and not na(vsrVAL) and close < vsrVAL ? color.red : color.yellow, vsrNote)
     msLeft = math.max(time_close - timenow, 0)
     leftTxt = msLeft >= 86400000 ? str.tostring(msLeft / 86400000, "#.0") + " hari" : msLeft >= 3600000 ? str.tostring(msLeft / 3600000, "#.0") + " jam" : str.tostring(math.floor(msLeft / 60000)) + " mnt " + str.tostring(math.floor(msLeft % 60000 / 1000)) + " dtk"
-    f_row(14, "Update / Candle", str.format_time(timenow, "HH:mm:ss", "Asia/Jakarta") + " WIB | tutup " + leftTxt, color.white, "Update tiap tick, ikut timeframe " + tfName)
+    f_row(15, "Update / Candle", str.format_time(timenow, "HH:mm:ss", "Asia/Jakarta") + " WIB | tutup " + leftTxt, color.white, "Update tiap tick, ikut timeframe " + tfName)
