@@ -24,6 +24,11 @@
 // kolom sel hijau/merah, penanda MA20 kuning + MA50 biru, label
 // rasio. Ukuran/posisi TETAP saat zoom in/out & ganti timeframe,
 // tidak menimpa candle/dashboard. Zona volume area harga dihapus.
+// v54: tabel bisa dilipat/dirapikan — mode dashboard Lengkap
+// (15 baris) / Ringkas (6 baris inti) / Sembunyi, posisi 5 pilihan
+// (kiri/kanan/tengah, atas/bawah), ukuran Kecil/Sedang/Besar.
+// Panel volume melayang juga bisa dipindah, diperkecil/diperbesar,
+// atau disembunyikan. Atur di grup "8. Tabel & Panel (lipat/pindah)".
 // Nilai legenda disembunyikan (display.pane)
 // agar tidak menimpa tabel. Logika sinyal/skor TIDAK berubah.
 //
@@ -102,9 +107,15 @@ accountSize = input.float(1000, "Modal akun (USDT, untuk ukuran posisi)", minval
 riskPct     = input.float(1.0, "Risiko per sinyal (% modal)", minval=0.1, maxval=10, step=0.1, group=grpRisk)
 
 // ── 8. Dashboard ───────────────────────────────────────────────────
-grpDash = "8. Dashboard"
-inDash  = input.bool(true, "Dashboard", group=grpDash)
-dashPos = input.string("top_right", "Posisi dashboard", options=["top_right", "top_left", "bottom_right", "bottom_left"], group=grpDash)
+grpDash = "8. Tabel & Panel (lipat / pindah / kecilkan)"
+dashMode = input.string("Lengkap", "Mode tabel keputusan", options=["Lengkap", "Ringkas", "Sembunyi"], group=grpDash, tooltip="Lengkap = 15 baris semua info. Ringkas = 6 baris inti saja (Posisi, Keputusan, Kekuatan, Skor, Level, Syarat berubah). Sembunyi = tabel hilang, chart bersih.")
+dashPos  = input.string("Kanan Atas", "Posisi tabel keputusan", options=["Kanan Atas", "Kiri Atas", "Kanan Bawah", "Kiri Bawah", "Tengah Atas"], group=grpDash)
+dashSize = input.string("Sedang", "Ukuran tabel keputusan", options=["Kecil", "Sedang", "Besar"], group=grpDash, tooltip="Kecil = huruf dirapatkan, tabel lebih sempit. Sedang = bawaan terbaca. Besar = huruf paling besar.")
+volShow  = input.bool(true, "Panel volume melayang tampil", group=grpDash, tooltip="Matikan untuk menyembunyikan panel VOLUME 30 BAR.")
+volPos   = input.string("Kiri Bawah", "Posisi panel volume", options=["Kiri Bawah", "Kanan Bawah", "Kiri Atas", "Kanan Atas", "Tengah Bawah"], group=grpDash)
+volSize  = input.string("Sedang", "Ukuran panel volume", options=["Kecil", "Sedang", "Besar"], group=grpDash)
+f_pos(txt) =>
+    txt == "Kiri Atas" ? position.top_left : txt == "Kanan Bawah" ? position.bottom_right : txt == "Kiri Bawah" ? position.bottom_left : txt == "Tengah Atas" ? position.top_center : txt == "Tengah Bawah" ? position.bottom_center : position.top_right
 
 // ── Preset → saklar efektif ────────────────────────────────────────
 isManual = mode == "Manual"
@@ -135,7 +146,7 @@ showVolSpikeLbl     = isManual ? inVolSpikeLbl : true
 showDiv             = isManual ? inDiv : isTrader
 showSignals         = inSignals
 showPlan            = inPlan
-showDash            = inDash
+showDash            = dashMode != "Sembunyi"
 
 // ═══ TREN ══════════════════════════════════════════════════════════
 ema20  = ta.ema(close, 20)
@@ -432,12 +443,15 @@ if barstate.islast
 // pada tingkat terdekat tiap kolom. Zoom/timeframe tidak mengubah
 // ukuran/posisi panel. Batas jujur: sel tabel diskret 6 tingkat,
 // bukan batang kontinu seperti pane Volume bawaan.
-var table volPanel = table.new(position.bottom_left, 30, 8, bgcolor=color.new(color.black, 8), border_width=1, border_color=color.new(color.gray, 30), frame_width=1, frame_color=color.new(color.gray, 30))
-if barstate.islast and showVolBars
+volHeadSize = volSize == "Kecil" ? size.small : volSize == "Besar" ? size.large : size.normal
+volFootSize = volSize == "Kecil" ? size.tiny : volSize == "Besar" ? size.normal : size.small
+volCellSize = volSize == "Kecil" ? size.tiny : volSize == "Besar" ? size.normal : size.small
+var table volPanel = table.new(f_pos(volPos), volShow ? 30 : 1, volShow ? 8 : 1, bgcolor=volShow ? color.new(color.black, 8) : color.new(color.black, 100), border_width=volShow ? 1 : 0, border_color=color.new(color.gray, 30), frame_width=volShow ? 1 : 0, frame_color=color.new(color.gray, 30))
+if barstate.islast and showVolBars and volShow
     table.merge_cells(volPanel, 0, 0, 29, 0)
     table.merge_cells(volPanel, 0, 7, 29, 7)
-    table.cell(volPanel, 0, 0, "VOLUME 30 BAR  " + str.tostring(volRatio, "#.00") + "x " + volStatusTxt, text_color=color.white, text_size=size.normal, bgcolor=color.new(color.black, 8))
-    table.cell(volPanel, 0, 7, "━ MA20 kuning  ━ MA50 biru  " + (volTrendUp ? "MA20 di atas MA50 ▲" : "MA20 di bawah MA50 ▼"), text_color=color.yellow, text_size=size.small, bgcolor=color.new(color.black, 8))
+    table.cell(volPanel, 0, 0, "VOLUME 30 BAR  " + str.tostring(volRatio, "#.00") + "x " + volStatusTxt, text_color=color.white, text_size=volHeadSize, bgcolor=color.new(color.black, 8))
+    table.cell(volPanel, 0, 7, "━ MA20 kuning  ━ MA50 biru  " + (volTrendUp ? "MA20 di atas MA50 ▲" : "MA20 di bawah MA50 ▼"), text_color=color.yellow, text_size=volFootSize, bgcolor=color.new(color.black, 8))
     volPanelMax = math.max(ta.highest(volNow, 30), volMA * 1.8)
     for c = 0 to 29
         offset = 29 - c
@@ -452,7 +466,7 @@ if barstate.islast and showVolBars
             cellBg = filled ? (close[offset] >= open[offset] ? color.new(color.green, 5) : color.new(color.red, 5)) : color.new(color.black, 8)
             cellTxt = r == maRow ? "━" : r == ma50Row ? "━" : ""
             cellCol = r == maRow ? color.yellow : color.aqua
-            table.cell(volPanel, c, r, cellTxt, text_color=cellCol, text_size=size.small, bgcolor=cellBg)
+            table.cell(volPanel, c, r, cellTxt, text_color=cellCol, text_size=volCellSize, bgcolor=cellBg)
 if showVolSpikeLbl and volRatio >= 2.0 and barstate.isconfirmed and bar_index > last_bar_index - 30
     label.new(bar_index, high, "VOL " + str.tostring(volRatio, "#.0") + "x", style=label.style_label_down, color=color.new(color.yellow, 0), textcolor=color.black, size=size.normal)
 
@@ -755,19 +769,24 @@ alertcondition(volSpike and not volSpike[1] and barstate.isconfirmed, "Volume sp
 alertcondition(slHit and barstate.isconfirmed, "STOP LOSS KENA", "Harga menyentuh stop loss rencana terakhir {{ticker}} {{interval}}")
 alertcondition(tpHit and barstate.isconfirmed, "TAKE PROFIT KENA", "Harga menyentuh take profit rencana terakhir {{ticker}} {{interval}}")
 
-// ═══ DASHBOARD 15 BARIS (v52) ══════════════════════════════════════
-pos = dashPos == "top_left" ? position.top_left : dashPos == "bottom_right" ? position.bottom_right : dashPos == "bottom_left" ? position.bottom_left : position.top_right
-var table dash = table.new(pos, 3, 15, bgcolor=color.new(color.black, 0), border_width=2, border_color=color.new(color.white, 40))
+// ═══ DASHBOARD (v52 15 baris; v54 Lengkap/Ringkas/Sembunyi) ═══════
+dashRingkas = dashMode == "Ringkas"
+dashTxtSize  = dashSize == "Kecil" ? size.small : dashSize == "Besar" ? size.large : size.normal
+dashBigSize  = dashSize == "Kecil" ? size.normal : dashSize == "Besar" ? size.huge : size.large
+dashNoteSize = dashSize == "Kecil" ? size.small : size.normal
+var table dash = table.new(f_pos(dashPos), showDash ? 3 : 1, showDash ? (dashRingkas ? 6 : 15) : 1, bgcolor=showDash ? color.new(color.black, 0) : color.new(color.black, 100), border_width=showDash ? 2 : 0, border_color=color.new(color.white, 40))
 f_cellBg(col) =>
     col == color.red ? color.rgb(153, 27, 27) : col == color.lime ? color.rgb(22, 101, 52) : col == color.yellow ? color.rgb(146, 64, 14) : color.rgb(31, 41, 55)
 f_row(row, name, value, col, note) =>
-    table.cell(dash, 0, row, name, text_color=color.white, text_size=size.normal, bgcolor=color.rgb(31, 41, 55))
-    table.cell(dash, 1, row, value, text_color=color.white, text_size=size.normal, bgcolor=f_cellBg(col))
-    table.cell(dash, 2, row, note, text_color=color.white, text_size=size.normal, bgcolor=color.rgb(17, 24, 39))
+    if not dashRingkas or row < 6
+        table.cell(dash, 0, row, name, text_color=color.white, text_size=dashTxtSize, bgcolor=color.rgb(31, 41, 55))
+        table.cell(dash, 1, row, value, text_color=color.white, text_size=dashTxtSize, bgcolor=f_cellBg(col))
+        table.cell(dash, 2, row, note, text_color=color.white, text_size=dashNoteSize, bgcolor=color.rgb(17, 24, 39))
 f_rowBig(row, name, value, col, note) =>
-    table.cell(dash, 0, row, name, text_color=color.white, text_size=size.large, bgcolor=color.rgb(31, 41, 55))
-    table.cell(dash, 1, row, value, text_color=color.white, text_size=size.large, bgcolor=f_cellBg(col))
-    table.cell(dash, 2, row, note, text_color=color.white, text_size=size.normal, bgcolor=color.rgb(17, 24, 39))
+    if not dashRingkas or row < 6
+        table.cell(dash, 0, row, name, text_color=color.white, text_size=dashBigSize, bgcolor=color.rgb(31, 41, 55))
+        table.cell(dash, 1, row, value, text_color=color.white, text_size=dashBigSize, bgcolor=f_cellBg(col))
+        table.cell(dash, 2, row, note, text_color=color.white, text_size=dashNoteSize, bgcolor=color.rgb(17, 24, 39))
 f_pct(x) => (x >= 0 ? "+" : "") + str.tostring(x, "#.0") + "%"
 f_price(x) => str.tostring(math.round(x), "#,###")
 
@@ -785,7 +804,7 @@ if showDash and barstate.islast
     volTxt = volClimax ? "volume klimaks" : volSpike ? "volume meledak" : volRatio >= 1.0 ? "volume ramai" : volRatio >= 0.7 ? "volume normal" : "volume sepi"
     simpulTxt = decision == "BUY" ? "sinyal beli aktif" : decision == "SELL" ? "sinyal jual aktif" : decision == "SIAP BUY" ? "siap beli bertahap" : decision == "SIAP SELL" ? "siap jual bertahap" : decision == "WATCH NAIK" ? "pantau naik, belum masuk" : decision == "WATCH TURUN" ? "jangan kejar jual/beli" : "tunggu arah jelas"
     tfName = timeframe.isweekly ? "Mingguan" : timeframe.isdaily ? "Harian" : timeframe.period == "240" ? "4 Jam" : timeframe.period == "60" ? "1 Jam" : timeframe.period == "30" ? "30 Menit" : timeframe.period == "15" ? "15 Menit" : timeframe.period == "5" ? "5 Menit" : timeframe.period
-    f_rowBig(0, "POSISI MARKET · " + tfName, trenTxt + kuatTxt + ", " + zonaTxt, decCol, volTxt + " — " + simpulTxt)
+    f_rowBig(0, (dashRingkas ? "POSISI · " : "POSISI MARKET · ") + tfName, trenTxt + kuatTxt + ", " + zonaTxt, decCol, volTxt + " — " + simpulTxt)
     f_rowBig(1, "KEPUTUSAN", decision, decCol, brakeNote != "" ? brakeNote : decision == "BUY" ? "Masuk beli, tren terkonfirmasi" : decision == "SELL" ? "Masuk jual, tren terkonfirmasi" : decision == "SIAP BUY" ? "Zona murah, siap beli bertahap" : decision == "SIAP SELL" ? "Zona mahal, siap jual bertahap" : decision == "WATCH NAIK" ? "Pantau naik, belum masuk" : decision == "WATCH TURUN" ? "Pantau turun, jangan kejar" : "Tunggu, belum ada arah")
     // Meter kekuatan: jarak skor dari titik ragu 50
     conf = math.round(math.abs(score - 50) * 2)
@@ -794,16 +813,16 @@ if showDash and barstate.islast
     for i = 1 to 10
         meter += i <= confBars ? "█" : "░"
     confTxt = conf >= 70 ? "Sangat kuat" : conf >= 45 ? "Kuat" : conf >= 25 ? "Sedang" : "Lemah, masih ragu"
-    f_row(2, "Kekuatan keputusan", meter + " " + str.tostring(conf) + "% " + (score >= 50 ? "NAIK" : "TURUN"), decCol, confTxt + " — makin penuh makin yakin")
+    f_row(2, dashRingkas ? "Kekuatan" : "Kekuatan keputusan", meter + " " + str.tostring(conf) + "% " + (score >= 50 ? "NAIK" : "TURUN"), decCol, confTxt + " — makin penuh makin yakin")
     scoreDelta = score - nz(score[1], score)
-    f_row(3, "Skor / Alasan", str.tostring(math.round(score)) + (scoreDelta > 0.5 ? " ▲+" + str.tostring(math.round(scoreDelta)) : scoreDelta < -0.5 ? " ▼" + str.tostring(math.round(scoreDelta)) : " ■0") + " " + decisionReason, score >= 60 ? color.lime : score <= 40 ? color.red : color.yellow, score >= 60 ? "60+ kuat naik" : score <= 40 ? "40- kuat turun" : "Tengah, masih ragu")
+    f_row(3, dashRingkas ? "Skor" : "Skor / Alasan", str.tostring(math.round(score)) + (scoreDelta > 0.5 ? " ▲+" + str.tostring(math.round(scoreDelta)) : scoreDelta < -0.5 ? " ▼" + str.tostring(math.round(scoreDelta)) : " ■0") + " " + decisionReason, score >= 60 ? color.lime : score <= 40 ? color.red : color.yellow, score >= 60 ? "60+ kuat naik" : score <= 40 ? "40- kuat turun" : "Tengah, masih ragu")
     resDistPct = (nextRes - close) / close * 100
     supDistPct = (nextSup - close) / close * 100
     pivotDistPct = (pivotP - close) / close * 100
-    f_row(4, "Level terdekat", "Atas " + f_price(nextRes) + " (" + f_pct(resDistPct) + ") | Bawah " + f_price(nextSup) + " (" + f_pct(supDistPct) + ")", color.yellow, "Tembok di atas, lantai di bawah")
+    f_row(4, dashRingkas ? "Level" : "Level terdekat", "Atas " + f_price(nextRes) + " (" + f_pct(resDistPct) + ") | Bawah " + f_price(nextSup) + " (" + f_pct(supDistPct) + ")", color.yellow, "Tembok di atas, lantai di bawah")
     // Syarat keputusan berubah (kondisi pemicu berikutnya yang terukur)
     syaratTxt = decision == "BUY" ? "Batal bila tutup di bawah EMA200 " + f_price(ema200) : decision == "SELL" ? "Batal bila tutup di atas EMA200 " + f_price(ema200) : decision == "SIAP BUY" ? "Jadi BUY bila tren+MTF berbalik naik, skor ≥" + str.tostring(minScore) : decision == "SIAP SELL" ? "Jadi SELL bila tren+MTF berbalik turun, skor ≤" + str.tostring(100 - minScore) : score <= 45 ? "Berbalik pantau naik bila tutup di atas " + f_price(nextRes) + " (" + f_pct(resDistPct) + ")" : score >= 55 ? "Berbalik pantau turun bila tutup di bawah " + f_price(nextSup) + " (" + f_pct(supDistPct) + ")" : "Arah jelas bila skor tembus 55 (naik) / 45 (turun)"
-    f_row(5, "Syarat berubah", syaratTxt, color.white, "Pivot " + f_price(pivotP) + " (" + f_pct(pivotDistPct) + "), harga " + (close > pivotP ? "di atas P, bias naik" : "di bawah P, bias turun"))
+    f_row(5, dashRingkas ? "Syarat" : "Syarat berubah", syaratTxt, color.white, "Pivot " + f_price(pivotP) + " (" + f_pct(pivotDistPct) + "), harga " + (close > pivotP ? "di atas P, bias naik" : "di bawah P, bias turun"))
     f_row(6, "Tren / MTF " + htf1Name + "/" + htf2Name, (trendBull ? "BULL" : trendBear ? "BEAR" : "NETRAL") + " | " + (htf1Bull ? "BULL" : htf1Bear ? "BEAR" : "NETRAL") + "/" + (htf2Bull ? "BULL" : htf2Bear ? "BEAR" : "NETRAL"), mtfBull ? color.lime : mtfBear ? color.red : color.yellow, mtfBull ? "Timeframe besar searah naik" : mtfBear ? "Timeframe besar searah turun" : "Timeframe belum kompak")
     f_row(7, "ADX / Zona", str.tostring(math.round(adxVal)) + " " + regime + " | " + zoneName, adxVal >= 25 ? color.lime : adxVal >= adxMin ? color.yellow : color.red, (adxVal >= 25 ? "Tren kuat" : adxVal >= adxMin ? "Tren sedang" : "Sideways, tren lemah") + (zoneName == "DISCOUNT" ? ", zona murah" : zoneName == "PREMIUM" ? ", zona mahal" : ", zona tengah"))
     f_rowBig(8, "Volume / Rata-rata", f_fmtVol(volNow) + " / " + f_fmtVol(volMA) + " BTC", volRatio >= 1.0 ? color.lime : color.yellow, volTrendUp ? "Rata-rata naik, minat tumbuh" : "Rata-rata turun, minat sepi")
