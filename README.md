@@ -1,5 +1,38 @@
 # MASJAVAS ULTIMATE BTC — All-in-One
 
+## Pembaruan v56 (24 Des 2026) — Audit terhadap skill trading terbaru
+
+Indikator dibaca ulang baris demi baris terhadap skill trading yang baru
+diperbarui (anti-repaint, manajemen risiko fail-closed, backtest jujur,
+volume profile sebagai lokasi bukan pemicu). Perbaikan yang jelas benar:
+
+- **Risiko per sinyal dibatasi maks 2% modal** (sebelumnya input mengizinkan
+  sampai 10%). Bawaan tetap 1%.
+- **Qty tidak bisa mengimplikasikan leverage**: notional dibatasi modal akun;
+  baris Rencana risiko kini menampilkan Qty.
+- **Peringatan kill-switch di dashboard**: sesudah 2 SL beruntun terkonfirmasi
+  muncul peringatan merah "STOP: 2 SL beruntun, berhenti hari ini"
+  (tampilan saja, sinyal tidak diblokir).
+- **Anti-repaint struktur**: BOS/CHoCH, order block, dan FVG hanya terbentuk
+  pada candle terkonfirmasi, bukan intrabar.
+- **Profil volume lebih benar**: hanya bar terkonfirmasi (bar berjalan
+  dikeluarkan) dan volume tiap bar disebar ke semua bin harga yang dilewati
+  rentang high-low candle, sebanding lebar tumpang-tindih — bukan lagi
+  ditumpuk di satu bin hlc3. Nilai POC/VAH/VAL/support bisa berbeda dari v55
+  karena metodenya diperbaiki. Tetap lokasi, bukan pemicu sinyal.
+- **Dashboard jujur soal candle berjalan**: keterangan KEPUTUSAN menambah
+  "candle berjalan, belum tutup" sebelum candle terkonfirmasi.
+- Fibonacci tidak lagi terbalik bila pivot low di atas pivot high; warna baris
+  ADX mengikuti arah tren; pesan alert BUY/SELL ditandai "(paper, bukan order)".
+
+Logika sinyal/skor pada candle terkonfirmasi tidak berubah, jadi backtest v50
+tetap berlaku (sampel kecil, historis, bukan janji keuntungan; tidak ada
+indikator yang menjamin profit). Teruji 24 Des 2026 di chart pemilik
+(BINANCE:BTCUSDT, layout MASJAVAS BTC): editor versi 71 tersimpan, snapshot
+daily membuktikan penanda candle berjalan + Qty + batas maks 2% + zona volume
+terbaca, pengaturan pemilik utuh; sweep timeframe 5m, 15m, 30m, 1h, 4h, 1d, 1w
+tanpa error; chart dikembalikan daily, layout tersimpan.
+
 ## Pembaruan v55 (24 Des 2026) — Zona Support/Resistance berbasis volume
 
 Indikator terpisah **Vol S/R Zones V2** yang sebelumnya dipakai bersama
