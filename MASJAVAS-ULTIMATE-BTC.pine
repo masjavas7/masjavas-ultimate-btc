@@ -57,6 +57,11 @@
 // pertama tidak terpotong di Kiri Bawah + Kecil. Range Asia terbaca
 // juga di harian/mingguan via request.security 60 menit (konteks
 // saja). Skor/sinyal TIDAK berubah (backtest v50 tetap berlaku).
+// v59: prioritas sesi dashboard = sesi aktif TERBARU di depan
+// (London saat Asia masih jalan, NY saat overlap), tidak pernah
+// "Asia" saja sesudah London buka. Arsiran sesi ditebalkan +
+// warna berbeda tegas: Asia hijau, London biru, NY oranye,
+// overlap ungu. Skor/sinyal TIDAK berubah.
 //
 // Mode tampilan (preset):
 //   Bersih      = EMA, SuperTrend, Pivot, VWAP, volume, zona volume S/R, zona sesi, dashboard
@@ -198,17 +203,22 @@ showSessions        = inSessions
 sessAsia    = showSessions and inSessAsia and timeframe.isintraday and not na(time(timeframe.period, "0900-1800", "Asia/Tokyo"))
 sessLondon  = showSessions and inSessLondon and timeframe.isintraday and not na(time(timeframe.period, "0800-1700", "Europe/London"))
 sessNewYork = showSessions and inSessNewYork and timeframe.isintraday and not na(time(timeframe.period, "0800-1700", "America/New_York"))
-bgcolor(sessAsia ? color.new(color.teal, 93) : na, title="Sesi Asia")
-bgcolor(sessLondon ? color.new(color.blue, 93) : na, title="Sesi London")
-bgcolor(sessNewYork ? color.new(color.orange, 93) : na, title="Sesi New York")
-bgcolor(sessLondon and sessNewYork ? color.new(color.purple, 88) : na, title="Overlap London-New York")
+bgcolor(sessAsia and not sessLondon and not sessNewYork ? color.new(color.green, 84) : na, title="Sesi Asia")
+bgcolor(sessLondon and not sessNewYork ? color.new(color.blue, 82) : na, title="Sesi London")
+bgcolor(sessNewYork and not sessLondon ? color.new(color.orange, 82) : na, title="Sesi New York")
+bgcolor(sessLondon and sessNewYork ? color.new(color.purple, 76) : na, title="Overlap London-New York")
+// v59 readability: label sesi + jam WIB dihitung dari jam lokal kota
+// (DST-aware): Asia 07-16, London 15-24/14-23, NY 20-05/19-04 WIB.
+f_wibHour(tz, h) => hour(timestamp(tz, year(time, tz), month(time, tz), dayofmonth(time, tz), h, 0), "Asia/Jakarta")
+f_wibRange(tz, sh, eh) => str.tostring(f_wibHour(tz, sh), "00") + "-" + (f_wibHour(tz, eh) == 0 ? "24" : str.tostring(f_wibHour(tz, eh), "00")) + " WIB"
+f_wibOverlap() => str.tostring(f_wibHour("America/New_York", 8), "00") + "-" + (f_wibHour("Europe/London", 17) == 0 ? "24" : str.tostring(f_wibHour("Europe/London", 17), "00")) + " WIB"
 f_sessLabel(on, txt, col) =>
     if inSessLabels and on and not on[1] and bar_index > last_bar_index - 300
-        label.new(bar_index, high, txt, style=label.style_label_down, color=color.new(col, 15), textcolor=color.white, size=size.small)
-f_sessLabel(sessAsia, "ASIA", color.teal)
-f_sessLabel(sessLondon, "LONDON", color.blue)
-f_sessLabel(sessNewYork, "NEW YORK", color.orange)
-f_sessLabel(sessLondon and sessNewYork, "LONDON+NY RAMAI", color.purple)
+        label.new(bar_index, high, txt, style=label.style_label_down, color=color.new(col, 15), textcolor=color.white, size=size.normal)
+f_sessLabel(sessAsia, "ASIA " + f_wibRange("Asia/Tokyo", 9, 18), color.green)
+f_sessLabel(sessLondon, "LONDON " + f_wibRange("Europe/London", 8, 17), color.blue)
+f_sessLabel(sessNewYork and not sessLondon, "NEW YORK " + f_wibRange("America/New_York", 8, 17), color.orange)
+f_sessLabel(sessLondon and sessNewYork, "LONDON+NY RAMAI " + f_wibOverlap(), color.purple)
 // High/Low tiap sesi: reset di awal sesi, update selama sesi jalan,
 // disimpan sebagai sesi terakhir saat sesi selesai.
 var float asiaHi = na
@@ -279,8 +289,8 @@ if barstate.islast
         if hlName != "" and not na(hlHi) and not na(hlLo)
             array.push(sessHLLines, line.new(bar_index - 60, hlHi, bar_index + 30, hlHi, color=color.new(color.white, 35), style=line.style_dotted))
             array.push(sessHLLines, line.new(bar_index - 60, hlLo, bar_index + 30, hlLo, color=color.new(color.white, 35), style=line.style_dotted))
-            array.push(sessHLLabels, label.new(bar_index + 30, hlHi, hlName + " HIGH  " + str.tostring(math.round(hlHi), "#,###"), style=label.style_label_left, color=color.new(color.gray, 0), textcolor=color.white, size=size.small))
-            array.push(sessHLLabels, label.new(bar_index + 30, hlLo, hlName + " LOW  " + str.tostring(math.round(hlLo), "#,###"), style=label.style_label_left, color=color.new(color.gray, 0), textcolor=color.white, size=size.small))
+            array.push(sessHLLabels, label.new(bar_index + 30, hlHi, hlName + " H " + str.tostring(math.round(hlHi), "#,###"), style=label.style_label_left, color=color.new(color.gray, 0), textcolor=color.white, size=size.small))
+            array.push(sessHLLabels, label.new(bar_index + 30, hlLo, hlName + " L " + str.tostring(math.round(hlLo), "#,###"), style=label.style_label_left, color=color.new(color.gray, 0), textcolor=color.white, size=size.small))
 // Sesi sekarang/berikutnya dari jam dinding tiap kota (untuk dashboard)
 tokyoH = hour(timenow, "Asia/Tokyo")
 tokyoM = minute(timenow, "Asia/Tokyo")
@@ -297,8 +307,8 @@ minsLondon = nowLondon ? 9999 : f_minsTo(londonH, londonM, 8)
 minsNewYork = nowNewYork ? 9999 : f_minsTo(nyH, nyM, 8)
 nextSessName = minsAsia <= minsLondon and minsAsia <= minsNewYork ? "Asia" : minsLondon <= minsNewYork ? "London" : "New York"
 nextSessMins = math.min(minsAsia, math.min(minsLondon, minsNewYork))
-curSessTxt = (nowAsia ? "Asia" : "") + (nowAsia and (nowLondon or nowNewYork) ? " + " : "") + (nowLondon ? "London" : "") + (nowLondon and nowNewYork ? " + " : "") + (nowNewYork ? "New York" : "")
-curSessTxt := curSessTxt == "" ? "Di luar sesi" : curSessTxt
+// v59: sesi aktif terbaru di depan; overlap disebut eksplisit.
+curSessTxt = nowLondon and nowNewYork ? "NY+London RAMAI" : nowNewYork ? "New York" : nowLondon and nowAsia ? "London (Asia s.d. 16.00 WIB)" : nowLondon ? "London" : nowAsia ? "Asia" : "Di luar sesi"
 // v58: range Asia terakhir dari bar 60 menit, agar terbaca di
 // harian/mingguan (arsiran tetap intraday saja). Reset tiap Asia
 // mulai; bertahan melewati London/New York sampai Asia berikutnya.
