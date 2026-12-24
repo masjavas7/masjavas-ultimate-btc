@@ -443,12 +443,12 @@ if showVolBars and barstate.islast and (bar_index != lastVolDrawBar or volChange
     label.delete(volAvg50Label)
     // v52: pita volume berjangkar dekat harga terakhir (bukan low 100 bar
     // yang bisa jatuh di luar skala tampil, terbukti di 4 jam batang hilang).
-    // Tinggi pita 1,8x ATR (dibatasi 5,5% harga agar mingguan tidak jatuh
-    // di bawah skala), alas 3,6x di bawah harga: selalu terlihat,
+    // Zona volume sendiri di paling bawah: tinggi pita 1,4x ATR (dibatasi
+    // 5,5% harga), alas 4,8x di bawah harga (min 76% harga) terpisah candle,
     // batang biasa jelas, candle tetap terbaca karena warna transparan.
     atrEff = math.min(atrVal, close * 0.055)
-    volBand = atrEff * 1.8
-    volPriceBot = close - atrEff * 3.6
+    volBand = atrEff * 1.4
+    volPriceBot = math.max(close - atrEff * 4.8, close * 0.76)
     volMax = math.max(ta.highest(volMA, 60) * 1.8, volMA)
     barsToDraw = math.min(60, bar_index + 1)
     if volBand > 0 and volMax > 0
@@ -467,8 +467,7 @@ if showVolBars and barstate.islast and (bar_index != lastVolDrawBar or volChange
                 prevAvg50 = volMA50[offset + 1]
                 if not na(avg50) and not na(prevAvg50)
                     array.push(volAvg50Lines, line.new(x - 1, volPriceBot + volBand * math.min(prevAvg50 / volMax, 1.0), x, volPriceBot + volBand * math.min(avg50 / volMax, 1.0), color=color.new(color.aqua, 0), width=2))
-        volAvgLabel := label.new(bar_index + 1, volPriceBot + volBand * math.min(volMA / volMax, 1.0), "VOL MA20 " + (volTrendUp ? "▲" : "▼") + " " + str.tostring(volRatio, "#.00") + "x", style=label.style_label_left, color=color.new(color.yellow, 0), textcolor=color.black, size=size.large)
-        volAvg50Label := label.new(bar_index + 1, volPriceBot + volBand * math.min(nz(volMA50, volMA) / volMax, 1.0) - volBand * 0.45, "VOL MA50 " + (volTrendUp ? "MA20 di atas" : "MA20 di bawah"), style=label.style_label_left, color=color.new(color.aqua, 0), textcolor=color.black, size=size.normal)
+        volAvgLabel := label.new(bar_index + 1, volPriceBot + volBand * math.min(volMA / volMax, 1.0), "VOL MA20 " + (volTrendUp ? "▲" : "▼") + " " + str.tostring(volRatio, "#.00") + "x | MA50 biru: " + (volTrendUp ? "MA20 di atas" : "MA20 di bawah"), style=label.style_label_left, color=color.new(color.yellow, 0), textcolor=color.black, size=size.large)
 if showVolSpikeLbl and volRatio >= 2.0 and barstate.isconfirmed and bar_index > last_bar_index - 30
     label.new(bar_index, high, "VOL " + str.tostring(volRatio, "#.0") + "x", style=label.style_label_down, color=color.new(color.yellow, 0), textcolor=color.black, size=size.normal)
 
