@@ -1,5 +1,23 @@
 # MASJAVAS ULTIMATE BTC — All-in-One
 
+## Pembaruan v61 (24 Des 2026) — Bersih-rapi: tulisan dipersingkat
+
+Atas permintaan owner (chart terlalu ramai): label zona sesi cukup
+**ASIA / LONDON / LONDON+NY RAMAI / NEW YORK** tanpa jam WIB; label
+breakout chart satu baris pendek (**BREAKOUT / BREAKOUT LEMAH /
+BREAKDOWN / DITOLAK / RETEST / GAGAL**); status live **TEMBUS? /
+SENTUH / DEKAT R / DEKAT S** + nama dan harga level; label zona volume
+**S VOL / R VOL / POC**; baris dashboard Sesi/Asia tanpa jam sekarang
+(baris Update tetap berjam) dan keterangan dipadatkan. Warna arsiran
+sesi v59 dipertahankan; logika sinyal/skor/breakout tidak berubah.
+
+Terverifikasi di chart owner (BINANCE:BTCUSDT, layout MASJAVAS BTC):
+editor versi 82 tersimpan 17:41 WIB (hanya warning lama s1), snapshot
+sebelum/sesudah 4 jam membuktikan label tanpa jam dan dashboard 16
+baris utuh tidak terpotong, sweep 5m/15m/30m/1h/4h/1d/1w tanpa error,
+layout tersimpan di 4 jam. Alert aktif tetap terblokir paket Basic
+(limit 0); kode alertcondition siap bila paket naik.
+
 ## Pembaruan v60 (24 Des 2026) — Detektor BREAKOUT jujur (sentuh bukan breakout)
 
 Riset dulu sebelum implementasi: 12 repo GitHub breakout dibaca
