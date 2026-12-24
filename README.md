@@ -18,7 +18,7 @@ rencana entry / STOP LOSS / TAKE PROFIT + ukuran posisi.
 
 ## File
 
-- `MASJAVAS-ULTIMATE-BTC.pine` — indikator utama (v52).
+- `MASJAVAS-ULTIMATE-BTC.pine` — indikator utama (v53).
 - `MASJAVAS-ULTIMATE-BTC-STRATEGY.pine` — strategi pendamping untuk backtest
   di Strategy Tester, logika sinyal sama dengan indikator.
 
@@ -104,3 +104,9 @@ Dashboard 15 baris 3 kolom: POSISI MARKET (dengan nama timeframe, update tiap ti
 Zona volume terpisah di paling bawah: batang volume + garis rata-rata VOL MA20 (kuning) dan VOL MA50 (biru muda) digambar dalam pita khusus di bawah low 60 bar terakhir, dengan celah 1 ATR dari candle terendah, garis pemisah putus-putus, dan latar zona transparan — tidak menimpa area harga/candle. Satu label gabungan terbaca, mis. `VOL MA20 ▼ .22x | MA50 biru: MA20 di bawah`. Catatan jujur: satu script overlay Pine tidak bisa membuat pane volume terpisah sejati; ini zona bawah terpisah di dalam pane harga. Pane volume sejati butuh indikator Volume bawaan TradingView atau script volume terpisah, yang memakai slot indikator kedua (tidak tersedia di akun Basic).
 
 Teruji tanpa error 24 Des 2026 di timeframe 5m, 15m, 30m, 1h, 4h, 1d, 1w; snapshot weekly + 4h membuktikan celah zona volume dari candle.
+
+## v53 (24 Des 2026) — Volume melayang
+
+Panel volume sekarang **melayang menempel layar kiri bawah** (tabel, seperti kotak POSISI MARKET di kanan atas): 30 batang volume terakhir sebagai kolom sel hijau/merah, penanda garis putus-putus MA20 kuning + MA50 biru, judul rasio mis. `VOLUME 30 BAR .54x LEMAH`, dan keterangan `MA20 di atas/di bawah MA50`. Ukuran dan posisi panel **tetap** saat zoom in/out dan saat ganti timeframe, tidak menimpa dashboard. Zona volume di area harga (v52) dihapus, jadi skala harga kembali bersih. Logika sinyal/skor tidak berubah.
+
+Teruji 24 Des 2026 di chart pemilik (BINANCE:BTCUSDT, layout MASJAVAS BTC): snapshot 1d zoom-out, 1d zoom-in, weekly (.54x LEMAH), dan 4h (.24x LEMAH) membuktikan panel sama ukuran/posisi dan terbaca; sweep timeframe 5m, 15m, 30m, 1h, 4h, 1d, 1w tanpa error/timeout; layout dikembalikan ke weekly dan tersimpan (`All changes saved`).
