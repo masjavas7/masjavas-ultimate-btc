@@ -1,5 +1,12 @@
 # MASJAVAS ULTIMATE BTC — All-in-One
 
+## Pembaruan v51 (24 Des 2026)
+
+- Garis Pivot historis kotak-kotak dihilangkan; hanya level Pivot periode berjalan yang digambar sebagai garis lurus berlabel (bukan Bollinger, bukan sinyal).
+- Volume: batang bawah lebih ramping/transparan, label `VOL MA20` dengan arah tren MA20 vs MA50 dan rasio volume, peringatan klimaks volume >=2,5x rata-rata di dashboard.
+- Dashboard 13 baris update tiap tick: delta skor, jarak trigger/Pivot dalam persen, keterangan kekompakan timeframe besar, jam WIB + sisa waktu candle.
+- Teruji tanpa error di timeframe 5m, 15m, 30m, 1h, 4h, 1d, 1w (akun Basic, calc 1.200 bar).
+
 Indikator keputusan Bitcoin Pine Script v6 untuk TradingView. Satu paket:
 tren, struktur, Pivot otomatis mengikuti timeframe, volume + rata-rata 20,
 VWAP, multi-timeframe, skor ternormalisasi, dashboard 3 kolom berketerangan,
