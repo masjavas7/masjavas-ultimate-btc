@@ -62,6 +62,16 @@
 // "Asia" saja sesudah London buka. Arsiran sesi ditebalkan +
 // warna berbeda tegas: Asia hijau, London biru, NY oranye,
 // overlap ungu. Skor/sinyal TIDAK berubah.
+// v60: DETEKTOR BREAKOUT bertingkat (riset 12 repo GitHub, konsep
+// saja): MENDEKATI -> SENTUH BELUM BREAKOUT -> TEMBUS BELUM
+// TERKONFIRMASI (candle berjalan) -> BREAKOUT/BREAKDOWN
+// TERKONFIRMASI (tutup melewati level + volume >= ambang) /
+// LEMAH (volume kurang / tembus tipis <0,1 ATR) / DITOLAK BUKAN
+// BREAKOUT (fakeout) -> RETEST BERTAHAN / BREAKOUT GAGAL.
+// Level terdekat dari Pivot R1/R2/S1/S2, Asia High/Low, Donchian
+// 20 bar sebelumnya. Label besar transisi saja, 30 bar terakhir.
+// Dashboard tetap 16 baris (baris Breakout ganti Zona vol S/R).
+// Skor/sinyal TIDAK berubah (backtest v50 tetap berlaku).
 //
 // Mode tampilan (preset):
 //   Bersih      = EMA, SuperTrend, Pivot, VWAP, volume, zona volume S/R, zona sesi, dashboard
@@ -161,6 +171,12 @@ inSessLondon  = input.bool(true, "Sesi London", group=grpSession)
 inSessNewYork = input.bool(true, "Sesi New York", group=grpSession)
 inSessLabels  = input.bool(true, "Label kecil awal sesi", group=grpSession)
 inSessHL      = input.bool(true, "Garis High/Low sesi berjalan/terakhir", group=grpSession, tooltip="High/Low sesi yang sedang jalan (atau terakhir selesai) sebagai acuan likuiditas/sweep. Konteks, bukan sinyal.")
+
+// ── 11. Breakout ───────────────────────────────────────────────────
+grpBreakout = "11. Breakout (sentuh / tembus / ditolak / retest)"
+inBoLabels = input.bool(true, "Label besar breakout di chart", group=grpBreakout, tooltip="Tulisan SENTUH / BREAKOUT / DITOLAK / RETEST besar di chart, hanya saat status berubah, 30 bar terakhir.")
+inBoDash   = input.bool(true, "Baris Breakout di dashboard", group=grpBreakout)
+boVolThresh = input.float(1.0, "Volume breakout terkonfirmasi (x rata-rata)", minval=0.5, maxval=3.0, step=0.1, group=grpBreakout, tooltip="Candle tutup melewati level dengan volume minimal sekian kali rata-rata 20 bar = TERKONFIRMASI. Di bawah itu = BREAKOUT LEMAH.")
 f_pos(txt) =>
     txt == "Kiri Atas" ? position.top_left : txt == "Kanan Bawah" ? position.bottom_right : txt == "Kiri Bawah" ? position.bottom_left : txt == "Tengah Atas" ? position.top_center : txt == "Tengah Bawah" ? position.bottom_center : position.top_right
 
@@ -956,6 +972,175 @@ if planDir != 0 and bar_index - planStartBar >= 30
     label.delete(tpLabel)
     planDir := 0
 
+// ═══ DETEKTOR BREAKOUT (v60) ═══════════════════════════════════════
+// Close-based + level bar sebelumnya (konsep Donchian upper[1]):
+// wick menyentuh bukan breakout. Kandidat level terdekat dari
+// Pivot R1/R2/S1/S2, Asia High/Low (sesudah Asia selesai), dan
+// Donchian 20. Status: MENDEKATI / SENTUH / TEMBUS BELUM
+// TERKONFIRMASI / TERKONFIRMASI / LEMAH / DITOLAK / RETEST /
+// GAGAL. Label hanya transisi (anti-repeat), 30 bar terakhir.
+// Detektor status saja: skor/sinyal BUY/SELL tidak diubah.
+dcHi = ta.highest(high, 20)[1]
+dcLo = ta.lowest(low, 20)[1]
+asiaForming = timeframe.isintraday ? sessAsia : nowAsia
+boAsiaHi = asiaForming ? na : asiaHiUse
+boAsiaLo = asiaForming ? na : asiaLoUse
+f_nearAbove(ref, a, an, b, bn, c, cn, d, dn) =>
+    float lvl = na
+    string nm = ""
+    if not na(a) and a > ref
+        lvl := a
+        nm := an
+    if not na(b) and b > ref and (na(lvl) or b < lvl)
+        lvl := b
+        nm := bn
+    if not na(c) and c > ref and (na(lvl) or c < lvl)
+        lvl := c
+        nm := cn
+    if not na(d) and d > ref and (na(lvl) or d < lvl)
+        lvl := d
+        nm := dn
+    [lvl, nm]
+f_nearBelow(ref, a, an, b, bn, c, cn, d, dn) =>
+    float lvl = na
+    string nm = ""
+    if not na(a) and a < ref
+        lvl := a
+        nm := an
+    if not na(b) and b < ref and (na(lvl) or b > lvl)
+        lvl := b
+        nm := bn
+    if not na(c) and c < ref and (na(lvl) or c > lvl)
+        lvl := c
+        nm := cn
+    if not na(d) and d < ref and (na(lvl) or d > lvl)
+        lvl := d
+        nm := dn
+    [lvl, nm]
+refPrev = nz(close[1], close)
+[boRes, boResName] = f_nearAbove(refPrev, r1, "R1", r2, "R2", boAsiaHi, "Asia High", dcHi, "Donchian20")
+[boSup, boSupName] = f_nearBelow(refPrev, s1, "S1", s2, "S2", boAsiaLo, "Asia Low", dcLo, "Donchian20")
+f_boPrice(x) => str.tostring(math.round(x), "#,###")
+var int boDir = 0
+var float boLevel = na
+var string boLevelName = ""
+var int boBar = -1000
+var string boLastEvent = ""
+var int boLastEventBar = -1000
+var color boLastCol = color.yellow
+boUpConfirmed = false
+boDownConfirmed = false
+boTouchRes = not na(boRes) and high >= boRes and close < boRes
+boTouchSup = not na(boSup) and low <= boSup and close > boSup
+if barstate.isconfirmed
+    if boDir == 1 and not na(boLevel)
+        if close < boLevel
+            boLastEvent := "BREAKOUT GAGAL di " + boLevelName + " " + f_boPrice(boLevel)
+            boLastEventBar := bar_index
+            boLastCol := color.red
+            if inBoLabels and bar_index > last_bar_index - 30
+                label.new(bar_index, high, "BREAKOUT GAGAL\ntutup kembali di bawah " + boLevelName + " " + f_boPrice(boLevel), style=label.style_label_down, color=color.new(color.red, 0), textcolor=color.white, size=size.large)
+            boDir := 0
+            boLevel := na
+        else if low <= boLevel + atrVal * 0.1 and nz(low[1], low) > boLevel + atrVal * 0.1 and bar_index > boBar
+            boLastEvent := "RETEST BERTAHAN di " + boLevelName + " " + f_boPrice(boLevel)
+            boLastEventBar := bar_index
+            boLastCol := color.lime
+            if inBoLabels and bar_index > last_bar_index - 30
+                label.new(bar_index, low, "RETEST BERTAHAN\n" + boLevelName + " " + f_boPrice(boLevel) + " jadi lantai", style=label.style_label_up, color=color.new(color.lime, 0), textcolor=color.black, size=size.large)
+            boBar := bar_index
+    else if boDir == -1 and not na(boLevel)
+        if close > boLevel
+            boLastEvent := "BREAKDOWN GAGAL di " + boLevelName + " " + f_boPrice(boLevel)
+            boLastEventBar := bar_index
+            boLastCol := color.lime
+            if inBoLabels and bar_index > last_bar_index - 30
+                label.new(bar_index, low, "BREAKDOWN GAGAL\ntutup kembali di atas " + boLevelName + " " + f_boPrice(boLevel), style=label.style_label_up, color=color.new(color.lime, 0), textcolor=color.black, size=size.large)
+            boDir := 0
+            boLevel := na
+        else if high >= boLevel - atrVal * 0.1 and nz(high[1], high) < boLevel - atrVal * 0.1 and bar_index > boBar
+            boLastEvent := "RETEST BERTAHAN di " + boLevelName + " " + f_boPrice(boLevel)
+            boLastEventBar := bar_index
+            boLastCol := color.red
+            if inBoLabels and bar_index > last_bar_index - 30
+                label.new(bar_index, high, "RETEST BERTAHAN\n" + boLevelName + " " + f_boPrice(boLevel) + " jadi atap", style=label.style_label_down, color=color.new(color.red, 0), textcolor=color.white, size=size.large)
+            boBar := bar_index
+    if boDir == 0 and not na(boRes) and close > boRes
+        boStrong = volRatio >= boVolThresh and close > boRes + atrVal * 0.1
+        boDir := 1
+        boLevel := boRes
+        boLevelName := boResName
+        boBar := bar_index
+        boUpConfirmed := boStrong
+        boLastEvent := (boStrong ? "BREAKOUT NAIK TERKONFIRMASI " : "BREAKOUT LEMAH ") + boResName + " " + f_boPrice(boRes) + " vol " + str.tostring(volRatio, "#.00") + "x"
+        boLastEventBar := bar_index
+        boLastCol := boStrong ? color.lime : color.yellow
+        if inBoLabels and bar_index > last_bar_index - 30
+            label.new(bar_index, low, (boStrong ? "BREAKOUT NAIK TERKONFIRMASI\n" : "BREAKOUT LEMAH\n") + boResName + " " + f_boPrice(boRes) + " vol " + str.tostring(volRatio, "#.00") + "x", style=label.style_label_up, color=boStrong ? color.new(color.lime, 0) : color.new(color.yellow, 0), textcolor=color.black, size=size.large)
+    else if boDir == 0 and not na(boSup) and close < boSup
+        boStrong = volRatio >= boVolThresh and close < boSup - atrVal * 0.1
+        boDir := -1
+        boLevel := boSup
+        boLevelName := boSupName
+        boBar := bar_index
+        boDownConfirmed := boStrong
+        boLastEvent := (boStrong ? "BREAKDOWN TURUN TERKONFIRMASI " : "BREAKDOWN LEMAH ") + boSupName + " " + f_boPrice(boSup) + " vol " + str.tostring(volRatio, "#.00") + "x"
+        boLastEventBar := bar_index
+        boLastCol := boStrong ? color.red : color.yellow
+        if inBoLabels and bar_index > last_bar_index - 30
+            label.new(bar_index, high, (boStrong ? "BREAKDOWN TURUN TERKONFIRMASI\n" : "BREAKDOWN LEMAH\n") + boSupName + " " + f_boPrice(boSup) + " vol " + str.tostring(volRatio, "#.00") + "x", style=label.style_label_down, color=boStrong ? color.new(color.red, 0) : color.new(color.yellow, 0), textcolor=boStrong ? color.white : color.black, size=size.large)
+    else if boDir == 0 and boTouchRes and not boTouchRes[1]
+        boLastEvent := "DITOLAK, BUKAN BREAKOUT di " + boResName + " " + f_boPrice(boRes)
+        boLastEventBar := bar_index
+        boLastCol := color.red
+        if inBoLabels and bar_index > last_bar_index - 30
+            label.new(bar_index, high, "DITOLAK, BUKAN BREAKOUT\n" + boResName + " " + f_boPrice(boRes), style=label.style_label_down, color=color.new(color.red, 0), textcolor=color.white, size=size.large)
+    else if boDir == 0 and boTouchSup and not boTouchSup[1]
+        boLastEvent := "DITOLAK, BUKAN BREAKDOWN di " + boSupName + " " + f_boPrice(boSup)
+        boLastEventBar := bar_index
+        boLastCol := color.lime
+        if inBoLabels and bar_index > last_bar_index - 30
+            label.new(bar_index, low, "DITOLAK, BUKAN BREAKDOWN\n" + boSupName + " " + f_boPrice(boSup), style=label.style_label_up, color=color.new(color.lime, 0), textcolor=color.black, size=size.large)
+// Status live candle berjalan (jujur: belum terkonfirmasi)
+boNearRes = not na(boRes) and close < boRes and boRes - close <= atrVal * 0.25
+boNearSup = not na(boSup) and close > boSup and close - boSup <= atrVal * 0.25
+boLiveTxt = ""
+boLiveNote = ""
+var color boLiveCol = color.yellow
+if not barstate.isconfirmed
+    if not na(boRes) and close >= boRes
+        boLiveTxt := "TEMBUS " + boResName + " " + f_boPrice(boRes) + ", BELUM TERKONFIRMASI"
+        boLiveNote := "Tunggu candle tutup, vol " + str.tostring(volRatio, "#.00") + "x"
+        boLiveCol := color.yellow
+    else if not na(boSup) and close <= boSup
+        boLiveTxt := "TEMBUS " + boSupName + " " + f_boPrice(boSup) + ", BELUM TERKONFIRMASI"
+        boLiveNote := "Tunggu candle tutup, vol " + str.tostring(volRatio, "#.00") + "x"
+        boLiveCol := color.yellow
+    else if boTouchRes
+        boLiveTxt := "SENTUH " + boResName + " " + f_boPrice(boRes) + ", BELUM BREAKOUT"
+        boLiveNote := "Baru menyentuh tembok atas"
+        boLiveCol := color.yellow
+    else if boTouchSup
+        boLiveTxt := "SENTUH " + boSupName + " " + f_boPrice(boSup) + ", BELUM BREAKDOWN"
+        boLiveNote := "Baru menyentuh lantai bawah"
+        boLiveCol := color.yellow
+    else if boNearRes
+        boLiveTxt := "MENDEKATI RESISTANCE " + boResName + " " + f_boPrice(boRes)
+        boLiveNote := "Dekat tembok atas, waspada"
+        boLiveCol := color.yellow
+    else if boNearSup
+        boLiveTxt := "MENDEKATI SUPPORT " + boSupName + " " + f_boPrice(boSup)
+        boLiveNote := "Dekat lantai bawah, waspada"
+        boLiveCol := color.yellow
+boStatusTxt = boLiveTxt != "" ? boLiveTxt : boLastEvent != "" and bar_index - boLastEventBar <= 30 ? boLastEvent : "Belum ada breakout"
+boStatusNote = boLiveTxt != "" ? boLiveNote : "R " + (na(boRes) ? "—" : boResName + " " + f_boPrice(boRes)) + " | S " + (na(boSup) ? "—" : boSupName + " " + f_boPrice(boSup))
+boStatusCol = boLiveTxt != "" ? boLiveCol : boLastCol
+var label boLiveLabel = na
+if barstate.islast
+    label.delete(boLiveLabel)
+    if inBoLabels and boLiveTxt != ""
+        boLiveLabel := label.new(bar_index, close >= nz(boRes, close + 1) or boTouchRes or boNearRes ? high : low, boLiveTxt, style=close >= nz(boRes, close + 1) or boTouchRes or boNearRes ? label.style_label_down : label.style_label_up, color=color.new(color.yellow, 0), textcolor=color.black, size=size.large)
+
 // ═══ ALERT (semua candle terkonfirmasi) ════════════════════════════
 alertcondition(buySignal, "MASJAVAS BUY", "MASJAVAS ULTIMATE BTC: BUY terkonfirmasi (paper, bukan order) {{ticker}} {{interval}} di {{close}}")
 alertcondition(sellSignal, "MASJAVAS SELL", "MASJAVAS ULTIMATE BTC: SELL terkonfirmasi (paper, bukan order) {{ticker}} {{interval}} di {{close}}")
@@ -971,6 +1156,10 @@ alertcondition(squeezeOn and not squeezeOn[1] and barstate.isconfirmed, "Squeeze
 alertcondition(volSpike and not volSpike[1] and barstate.isconfirmed, "Volume spike", "Volume minimal 1.5x rata-rata 20 bar {{ticker}} {{interval}}")
 alertcondition(slHit and barstate.isconfirmed, "STOP LOSS KENA", "Harga menyentuh stop loss rencana terakhir {{ticker}} {{interval}}")
 alertcondition(tpHit and barstate.isconfirmed, "TAKE PROFIT KENA", "Harga menyentuh take profit rencana terakhir {{ticker}} {{interval}}")
+alertcondition(boUpConfirmed, "MASJAVAS BREAKOUT NAIK TERKONFIRMASI", "MASJAVAS ULTIMATE BTC: BREAKOUT NAIK TERKONFIRMASI {{ticker}} {{interval}} di {{close}} (paper, bukan order)")
+alertcondition(boDownConfirmed, "MASJAVAS BREAKDOWN TURUN TERKONFIRMASI", "MASJAVAS ULTIMATE BTC: BREAKDOWN TURUN TERKONFIRMASI {{ticker}} {{interval}} di {{close}} (paper, bukan order)")
+alertcondition(ta.crossover(high, boRes), "MASJAVAS SENTUH RESISTANCE", "MASJAVAS ULTIMATE BTC: SENTUH resistance, BELUM breakout {{ticker}} {{interval}} di {{close}}")
+alertcondition(ta.crossunder(low, boSup), "MASJAVAS SENTUH SUPPORT", "MASJAVAS ULTIMATE BTC: SENTUH support, BELUM breakdown {{ticker}} {{interval}} di {{close}}")
 
 // ═══ ZONA VOLUME S/R (v55, orisinal) ══════════════════════════════
 // Dihitung hanya di bar terakhir: volume tiap bar rentang terakhir
@@ -1139,7 +1328,10 @@ if showDash and barstate.islast
     f_row(12, "Kap/Euforia", "BUY " + str.tostring(kapBuy) + "/5" + (kapBuy >= 4 ? " MUNCUL" : "") + " | SELL " + str.tostring(kapSell) + "/5" + (kapSell >= 4 ? " MUNCUL" : "") + " | " + lastSignalText + (lastSignalBar > 0 ? " (" + str.tostring(bar_index - lastSignalBar) + " bar)" : ""), kapBuy >= 4 ? color.lime : kapSell >= 4 ? color.red : color.yellow, kapBuy >= 4 ? "Penjual habis, siap beli" : kapSell >= 4 ? "Pembeli habis, siap jual" : "Belum 4/5; terakhir=riwayat")
     vsrTxt = showVolSR and not na(vsrPOC) ? "POC " + f_price(vsrPOC) + " | S " + (na(vsrSup) ? "—" : f_price(vsrSup)) + " | R " + (na(vsrRes) ? "—" : f_price(vsrRes)) : "Mati (grup 9)"
     vsrNote = showVolSR and not na(vsrPOC) ? (close > vsrVAH ? "Di atas area nilai" : close < vsrVAL ? "Di bawah area nilai" : "Area nilai " + f_price(vsrVAL) + "–" + f_price(vsrVAH)) : "Zona volume S/R"
-    f_row(13, "Zona vol S/R", vsrTxt, showVolSR and not na(vsrVAH) and close > vsrVAH ? color.lime : showVolSR and not na(vsrVAL) and close < vsrVAL ? color.red : color.yellow, vsrNote)
+    if inBoDash
+        f_row(13, "Breakout", boStatusTxt, boStatusCol, boStatusNote + " | " + vsrTxt)
+    else
+        f_row(13, "Zona vol S/R", vsrTxt, showVolSR and not na(vsrVAH) and close > vsrVAH ? color.lime : showVolSR and not na(vsrVAL) and close < vsrVAL ? color.red : color.yellow, vsrNote)
     nextSessTxt = nextSessMins >= 60 ? "±" + str.tostring(math.floor(nextSessMins / 60)) + "j" + str.tostring(nextSessMins % 60) + "m" : "±" + str.tostring(nextSessMins) + "m"
     sessPrefix = nowNewYork ? "NY" : nowLondon ? "London" : nowAsia ? "Asia" : "Harga"
     asiaTxt = na(asiaHiUse) or na(asiaLoUse) ? "Asia: belum ada" : "Asia " + f_price(asiaLoUse) + "–" + f_price(asiaHiUse) + " " + (sweptLoUse and close > asiaLoUse ? "sweep bawah+reclaim, waspada pantul" : sweptHiUse and close < asiaHiUse ? "sweep atas+ditolak, waspada turun" : close > asiaHiUse ? sessPrefix + " di atas, bias naik" : close < asiaLoUse ? sessPrefix + " di bawah, bias turun" : "di dalam range, belum arah")
