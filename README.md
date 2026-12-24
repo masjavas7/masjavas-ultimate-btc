@@ -1,5 +1,34 @@
 # MASJAVAS ULTIMATE BTC — All-in-One
 
+## Pembaruan v55 (24 Des 2026) — Zona Support/Resistance berbasis volume
+
+Indikator terpisah **Vol S/R Zones V2** yang sebelumnya dipakai bersama
+MASJAVAS kini digabungkan ke dalam MASJAVAS ULTIMATE BTC (implementasi
+orisinal, tanpa menyalin kode pihak lain), lalu indikator terpisahnya
+dihapus dari chart — cukup satu indikator.
+
+Grup pengaturan baru **"9. Zona Volume Support/Resistance"**:
+
+- **Zona S/R berbasis volume (POC/VAH/VAL)** — tampil/sembunyi (bawaan tampil).
+- **Panjang profil volume** — bawaan 200 bar (50–500).
+- **Jumlah bin harga** — bawaan 24 (10–50).
+- **Area nilai (%)** — bawaan 70% (50–90).
+
+Cara kerja: volume bar-bar terakhir dikelompokkan per tingkat harga.
+**POC** = tingkat harga dengan volume terbesar (garis kuning). **VAH/VAL** =
+batas atas/bawah area nilai 70% volume (garis putus-putus aqua). Zona volume
+terkuat di bawah harga digambar sebagai kotak **SUPPORT VOLUME** hijau, zona
+terkuat di atas harga sebagai kotak **RESISTANCE VOLUME** merah. Dashboard
+Lengkap kini 16 baris dengan baris baru **Zona volume S/R** (POC, support,
+resistance, posisi harga terhadap area nilai).
+
+Ini fitur tampilan + informasi level saja: logika sinyal/skor tidak berubah,
+jadi backtest v50 tetap berlaku untuk logika sinyalnya. Teruji 24 Des 2026
+di chart pemilik (BINANCE:BTCUSDT 1D, layout MASJAVAS BTC): snapshot
+membuktikan zona POC/VAL/support + baris dashboard terbaca dan legenda hanya
+MASJAVAS ULTIMATE BTC (Vol S/R Zones V2 terpisah sudah dihapus); sweep
+timeframe 5m, 15m, 30m, 1h, 4h, 1d, 1w tanpa error; layout tersimpan.
+
 ## Pembaruan v54 (24 Des 2026) — Tabel bisa dilipat, dipindah, dikecilkan
 
 Grup pengaturan baru **"8. Tabel & Panel (lipat / pindah / kecilkan)"**:
@@ -40,7 +69,7 @@ rencana entry / STOP LOSS / TAKE PROFIT + ukuran posisi.
 
 ## File
 
-- `MASJAVAS-ULTIMATE-BTC.pine` — indikator utama (v54).
+- `MASJAVAS-ULTIMATE-BTC.pine` — indikator utama (v55).
 - `MASJAVAS-ULTIMATE-BTC-STRATEGY.pine` — strategi pendamping untuk backtest
   di Strategy Tester, logika sinyal sama dengan indikator.
 
