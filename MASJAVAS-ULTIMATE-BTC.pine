@@ -89,6 +89,12 @@
 // level/jarak %/syarat/umur, tanpa mengulang kata status).
 // Label peristiwa historis BREAKOUT/RETEST dihapus (dobel).
 // Logika status ketat v62 tidak dilonggarkan.
+// v64: POSISI sinkron vonis+keputusan (breakout sah = "Naik tembus",
+// bukan "Netral"; Netral hanya tanpa vonis arah). Keputusan retest
+// berarah: TUNGGU RETEST BUY/SELL. Level Asia High/Low hanya
+// intraday (di harian/mingguan level sesi basi tidak dipakai;
+// Pivot+Donchian saja). Tembok berikut yang ditembus intrabar
+// ditandai "belum sah" sampai candle tutup.
 //
 // Mode tampilan (preset):
 //   Bersih      = EMA, SuperTrend, Pivot, VWAP, volume, zona volume S/R, zona sesi, dashboard
@@ -997,8 +1003,8 @@ if planDir != 0 and bar_index - planStartBar >= 30
 dcHi = ta.highest(high, 20)[1]
 dcLo = ta.lowest(low, 20)[1]
 asiaForming = timeframe.isintraday ? sessAsia : nowAsia
-boAsiaHi = asiaForming ? na : asiaHiUse
-boAsiaLo = asiaForming ? na : asiaLoUse
+boAsiaHi = timeframe.isintraday and not asiaForming ? asiaHiUse : na
+boAsiaLo = timeframe.isintraday and not asiaForming ? asiaLoUse : na
 f_nearAbove(ref, a, an, b, bn, c, cn, d, dn) =>
     float lvl = na
     string nm = ""
@@ -1176,9 +1182,10 @@ boNextLvl = boDir == 1 ? boRes : boDir == -1 ? boSup : na
 boNextName = boDir == 1 ? boResName : boDir == -1 ? boSupName : ""
 boNextPct = na(boNextLvl) ? na : (boNextLvl - close) / close * 100
 boAge = bar_index - boBar
+boNextIntra = not na(boNextLvl) and ((boDir == 1 and close > boNextLvl) or (boDir == -1 and close < boNextLvl))
 boVerdict = boDir == 0 ? "" : boRetestOk ? "RETEST BERTAHAN" : boDir == 1 ? (boStrongState ? "BREAKOUT" : "BREAKOUT LEMAH") : (boStrongState ? "BREAKDOWN" : "BREAKDOWN LEMAH")
 boHeldTxt = boDir == 0 ? "" : (inBoLabels ? "" : boVerdict + " ") + boLevelName + " " + f_boPrice(boLevel) + (na(boNextLvl) ? "" : " → " + boNextName + " " + f_boPrice(boNextLvl) + " (" + (boNextPct >= 0 ? "+" : "") + str.tostring(boNextPct, "#.0") + "%)")
-boHeldNote = boDir == 0 ? "" : "Tutup " + str.format_time(boCloseTime, "dd/MM HH:mm", "Asia/Jakarta") + " WIB (" + str.tostring(boAge) + " candle lalu) vol tembus " + str.tostring(boVolFinal, "#.00") + "x | Gagal tutup " + (boDir == 1 ? "<" : ">") + f_boPrice(boLevel) + (na(boNextLvl) ? "" : " | Lanjut tutup " + (boDir == 1 ? ">" : "<") + f_boPrice(boNextLvl))
+boHeldNote = boDir == 0 ? "" : "Tutup " + str.format_time(boCloseTime, "dd/MM HH:mm", "Asia/Jakarta") + " WIB (" + str.tostring(boAge) + " candle lalu) vol tembus " + str.tostring(boVolFinal, "#.00") + "x | Gagal tutup " + (boDir == 1 ? "<" : ">") + f_boPrice(boLevel) + (na(boNextLvl) ? "" : " | Lanjut tutup " + (boDir == 1 ? ">" : "<") + f_boPrice(boNextLvl)) + (boNextIntra ? " | Tembok berikut tembus intrabar, belum sah" : "")
 boHeldCol = boDir == 1 ? (boStrongState or boRetestOk ? color.lime : color.yellow) : boDir == -1 ? (boStrongState or boRetestOk ? color.red : color.yellow) : color.yellow
 boRecentEvent = boLastEvent != "" and bar_index - boLastEventBar <= 3
 boLiveDetail = boLiveTxt == "" ? "" : str.substring(boLiveTxt, str.pos(boLiveTxt, " ") + 1)
@@ -1340,21 +1347,22 @@ if showDash and barstate.islast
     boGateSell = score <= 45 and adxVal >= adxMin and not blockedSell
     boSiapBuy = boDir == 1 and boRetestOk and boGateBuy
     boSiapSell = boDir == -1 and boRetestOk and boGateSell
-    decision = buyState and not blockedBuy ? "BUY" : sellState and not blockedSell ? "SELL" : boSiapBuy ? "SIAP BUY" : boSiapSell ? "SIAP SELL" : boDir == 1 ? "TUNGGU RETEST" : boDir == -1 ? "TUNGGU RETEST" : siapBuyState ? "SIAP BUY" : siapSellState ? "SIAP SELL" : score >= 55 ? "WATCH NAIK" : score <= 45 ? "WATCH TURUN" : squeezeOn ? "WATCH" : "TUNGGU"
+    decision = buyState and not blockedBuy ? "BUY" : sellState and not blockedSell ? "SELL" : boSiapBuy ? "SIAP BUY" : boSiapSell ? "SIAP SELL" : boDir == 1 ? "TUNGGU RETEST BUY" : boDir == -1 ? "TUNGGU RETEST SELL" : siapBuyState ? "SIAP BUY" : siapSellState ? "SIAP SELL" : score >= 55 ? "WATCH NAIK" : score <= 45 ? "WATCH TURUN" : squeezeOn ? "WATCH" : "TUNGGU"
     brakeNote = (buyState and cooldownBuy) or (sellState and cooldownSell) ? "Jeda sesudah stop loss" : (buyState or sellState) and chopOn ? "Diam: volume sepi" : ""
-    decisionReason = brakeNote != "" ? brakeNote : boSiapBuy or boSiapSell ? "Retest bertahan" : decision == "TUNGGU RETEST" ? (boRetestOk ? "Uji ulang ok, gerbang belum" : "Menunggu uji ulang") : siapBuyState ? "Zona murah" : siapSellState ? "Zona mahal" : adxVal < adxMin ? "ADX lemah" : not buyLocationOk and score >= minScore ? "Dekat resistance" : not sellLocationOk and score <= 100 - minScore ? "Dekat support" : mtfBull ? "MTF naik" : mtfBear ? "MTF turun" : "MTF belum searah"
+    decisionReason = brakeNote != "" ? brakeNote : boSiapBuy or boSiapSell ? "Retest bertahan" : str.startswith(decision, "TUNGGU RETEST") ? (boRetestOk ? "Uji ulang ok, gerbang belum" : "Menunggu uji ulang") : siapBuyState ? "Zona murah" : siapSellState ? "Zona mahal" : adxVal < adxMin ? "ADX lemah" : not buyLocationOk and score >= minScore ? "Dekat resistance" : not sellLocationOk and score <= 100 - minScore ? "Dekat support" : mtfBull ? "MTF naik" : mtfBear ? "MTF turun" : "MTF belum searah"
     volStatus = volRatio >= 1.5 ? "SPIKE" : volRatio >= 1.0 ? "DI ATAS RATA-RATA" : volRatio >= 0.7 ? "NORMAL" : "LEMAH"
     regime = squeezeOn ? "SQUEEZE" : adxVal >= 25 ? "TREN KUAT" : adxVal >= adxMin ? "TREN" : "SIDEWAYS"
     decCol = decision == "BUY" or decision == "SIAP BUY" ? color.lime : decision == "SELL" or decision == "SIAP SELL" ? color.red : color.yellow
     // Ringkasan posisi market satu kalimat
     trenTxt = trendBull ? "Naik" : trendBear ? "Turun" : "Netral"
+    posisiTxt = boDir == 1 ? (boStrongState or boRetestOk ? "Naik tembus" : "Naik tembus lemah") : boDir == -1 ? (boStrongState or boRetestOk ? "Turun tembus" : "Turun tembus lemah") : decision == "BUY" or decision == "SIAP BUY" or decision == "WATCH NAIK" ? "Naik" : decision == "SELL" or decision == "SIAP SELL" or decision == "WATCH TURUN" ? "Turun" : trenTxt
     kuatTxt = adxVal >= 25 ? " kuat" : adxVal >= adxMin ? " sedang" : " lemah"
     zonaTxt = zoneName == "DISCOUNT" ? "zona murah" : zoneName == "PREMIUM" ? "zona mahal" : "zona tengah"
     volTxt = volClimax ? "vol jalan klimaks" : volSpike ? "vol jalan meledak" : volRatio >= 1.0 ? "vol jalan ramai" : volRatio >= 0.7 ? "vol jalan normal" : "vol jalan sepi"
-    simpulTxt = decision == "BUY" ? "beli aktif" : decision == "SELL" ? "jual aktif" : decision == "SIAP BUY" ? "siap beli" : decision == "SIAP SELL" ? "siap jual" : decision == "TUNGGU RETEST" ? (boRetestOk ? "retest ok, gerbang belum" : "tunggu uji ulang") : decision == "WATCH NAIK" ? "pantau naik" : decision == "WATCH TURUN" ? "jangan kejar" : "tunggu arah"
+    simpulTxt = decision == "BUY" ? "beli aktif" : decision == "SELL" ? "jual aktif" : decision == "SIAP BUY" ? "siap beli" : decision == "SIAP SELL" ? "siap jual" : str.startswith(decision, "TUNGGU RETEST") ? (boRetestOk ? "retest ok, gerbang belum" : "tunggu uji ulang") : decision == "WATCH NAIK" ? "pantau naik" : decision == "WATCH TURUN" ? "jangan kejar" : "tunggu arah"
     tfName = timeframe.isweekly ? "Mingguan" : timeframe.isdaily ? "Harian" : timeframe.period == "240" ? "4 Jam" : timeframe.period == "60" ? "1 Jam" : timeframe.period == "30" ? "30 Menit" : timeframe.period == "15" ? "15 Menit" : timeframe.period == "5" ? "5 Menit" : timeframe.period
-    f_rowBig(0, "POSISI · " + tfName, trenTxt + ", " + zonaTxt, decCol, boSiapBuy or boSiapSell ? "Uji ulang bertahan, siap bertahap" : decision == "TUNGGU RETEST" ? "Tembus sah, tunggu uji ulang" : zoneName == "DISCOUNT" ? "Zona murah: lokasi beli, tunggu pemicu" : zoneName == "PREMIUM" ? "Zona mahal: lokasi jelek buat beli" : "Zona tengah: belum ada keunggulan lokasi")
-    f_rowBig(1, "KEPUTUSAN", decision, decCol, (brakeNote != "" ? brakeNote : decision == "BUY" ? "Beli, tren terkonfirmasi" : decision == "SELL" ? "Jual, tren terkonfirmasi" : boSiapBuy ? "Retest bertahan, siap beli bertahap" : boSiapSell ? "Retest bertahan, siap jual bertahap" : decision == "SIAP BUY" ? "Murah, siap beli bertahap" : decision == "SIAP SELL" ? "Mahal, siap jual bertahap" : decision == "TUNGGU RETEST" ? (boRetestOk ? "Retest bertahan, gerbang belum lolos" : boLevelName + " tembus, belum masuk") : decision == "WATCH NAIK" ? "Pantau naik, belum masuk" : decision == "WATCH TURUN" ? "Pantau turun, jangan kejar" : "Tunggu arah") + (barstate.isconfirmed ? "" : " · belum tutup"))
+    f_rowBig(0, "POSISI · " + tfName, posisiTxt + ", " + zonaTxt, decCol, boNextIntra ? "Tembok berikut tembus intrabar, belum sah" : boSiapBuy or boSiapSell ? "Uji ulang bertahan, siap bertahap" : str.startswith(decision, "TUNGGU RETEST") ? "Tembus sah, tunggu uji ulang" : zoneName == "DISCOUNT" ? "Zona murah: lokasi beli, tunggu pemicu" : zoneName == "PREMIUM" ? "Zona mahal: lokasi jelek buat beli" : "Zona tengah: belum ada keunggulan lokasi")
+    f_rowBig(1, "KEPUTUSAN", decision, decCol, (brakeNote != "" ? brakeNote : decision == "BUY" ? "Beli, tren terkonfirmasi" : decision == "SELL" ? "Jual, tren terkonfirmasi" : boSiapBuy ? "Retest bertahan, siap beli bertahap" : boSiapSell ? "Retest bertahan, siap jual bertahap" : decision == "SIAP BUY" ? "Murah, siap beli bertahap" : decision == "SIAP SELL" ? "Mahal, siap jual bertahap" : str.startswith(decision, "TUNGGU RETEST") ? (boRetestOk ? "Retest bertahan, gerbang belum lolos" : boLevelName + " tembus, belum masuk") : decision == "WATCH NAIK" ? "Pantau naik, belum masuk" : decision == "WATCH TURUN" ? "Pantau turun, jangan kejar" : "Tunggu arah") + (barstate.isconfirmed ? "" : " · belum tutup"))
     // Meter kekuatan: jarak skor dari titik ragu 50
     conf = math.round(math.abs(score - 50) * 2)
     confBars = math.round(conf / 10)
@@ -1370,7 +1378,7 @@ if showDash and barstate.islast
     pivotDistPct = (pivotP - close) / close * 100
     f_row(4, "Level", "Atas " + f_price(nextRes) + " " + f_pct(resDistPct) + " | Bawah " + f_price(nextSup) + " " + f_pct(supDistPct), color.yellow, "Lokasi, bukan pemicu")
     // Syarat keputusan berubah (kondisi pemicu berikutnya yang terukur)
-    syaratTxt = decision == "TUNGGU RETEST" and boRetestOk ? (boDir == 1 ? "SIAP BUY bila skor ≥55, ADX ≥" + str.tostring(adxMin) + ", rem lepas" : "SIAP SELL bila skor ≤45, ADX ≥" + str.tostring(adxMin) + ", rem lepas") : decision == "TUNGGU RETEST" ? (boDir == 1 ? "SIAP BUY bila uji ulang " + f_price(boLevel) + " bertahan tutup + gerbang" : "SIAP SELL bila uji ulang " + f_price(boLevel) + " bertahan tutup + gerbang") : decision == "BUY" ? "Batal bila tutup < EMA200 " + f_price(ema200) : decision == "SELL" ? "Batal bila tutup > EMA200 " + f_price(ema200) : decision == "SIAP BUY" ? "Jadi BUY: tren+MTF naik, skor ≥" + str.tostring(minScore) : decision == "SIAP SELL" ? "Jadi SELL: tren+MTF turun, skor ≤" + str.tostring(100 - minScore) : score <= 45 ? "Pantau naik bila tutup > " + f_price(nextRes) + " " + f_pct(resDistPct) : score >= 55 ? "Pantau turun bila tutup < " + f_price(nextSup) + " " + f_pct(supDistPct) : "Jelas bila skor ≥55 / ≤45"
+    syaratTxt = str.startswith(decision, "TUNGGU RETEST") and boRetestOk ? (boDir == 1 ? "Retest ok: SIAP BUY bila skor ≥55, ADX ≥" + str.tostring(adxMin) + ", rem lepas" : "Retest ok: SIAP SELL bila skor ≤45, ADX ≥" + str.tostring(adxMin) + ", rem lepas") : str.startswith(decision, "TUNGGU RETEST") ? (boDir == 1 ? "SIAP BUY bila uji ulang " + f_price(boLevel) + " bertahan tutup + gerbang" : "SIAP SELL bila uji ulang " + f_price(boLevel) + " bertahan tutup + gerbang") : decision == "BUY" ? "Batal bila tutup < EMA200 " + f_price(ema200) : decision == "SELL" ? "Batal bila tutup > EMA200 " + f_price(ema200) : decision == "SIAP BUY" ? "Jadi BUY: tren+MTF naik, skor ≥" + str.tostring(minScore) : decision == "SIAP SELL" ? "Jadi SELL: tren+MTF turun, skor ≤" + str.tostring(100 - minScore) : score <= 45 ? "Pantau naik bila tutup > " + f_price(nextRes) + " " + f_pct(resDistPct) : score >= 55 ? "Pantau turun bila tutup < " + f_price(nextSup) + " " + f_pct(supDistPct) : "Jelas bila skor ≥55 / ≤45"
     f_row(5, "Syarat", syaratTxt, color.white, "Syarat berubah, bukan ramalan")
     f_row(6, "Tren/MTF", (trendBull ? "BULL" : trendBear ? "BEAR" : "NETRAL") + " | " + (htf1Bull ? "BULL" : htf1Bear ? "BEAR" : "NETRAL") + "/" + (htf2Bull ? "BULL" : htf2Bear ? "BEAR" : "NETRAL"), mtfBull ? color.lime : mtfBear ? color.red : color.yellow, mtfBull ? "TF besar searah naik" : mtfBear ? "TF besar searah turun" : "TF belum kompak")
     f_row(7, "ADX/Zona", str.tostring(math.round(adxVal)) + " " + regime + " | " + zoneName, adxVal < adxMin ? color.red : trendBear ? color.red : trendBull ? color.lime : color.yellow, adxVal >= 25 ? "Tren kuat: ikut arah" : adxVal >= adxMin ? "Tren ada: hati-hati" : "Chop: kecilkan atau skip")
