@@ -1,5 +1,67 @@
 # MASJAVAS ULTIMATE BTC — All-in-One
 
+## Pembaruan v63 (24 Des 2026) — Satu vonis, tidak ada tulisan dobel
+
+Owner 19:33 WIB: "Di sini ada tiga tulisan breakout breakout
+breakout R satu empat delapan dan breakout saja." Betul: label
+vonis persisten + label peristiwa historis + baris dashboard
+(+ catatan kecil) mengulang kata yang sama.
+
+Perbaikan v63:
+
+- **Kata BREAKOUT/BREAKDOWN tampil SATU kali**: hanya sebagai
+  label besar chart (vonis), mis. "BREAKOUT R1 48,099", hijau
+  untuk kuat, kuning untuk LEMAH/tunggu, merah untuk
+  breakdown/gagal. Label peristiwa historis BREAKOUT/RETEST
+  dihapus.
+- **Dashboard hanya detail, tanpa mengulang kata status.**
+  Baris "Status": level tembus → tembok berikut + jarak %,
+  mis. "R1 48,099 → Asia High 48,487 (+0.2%)"; keterangan:
+  jam tutup + umur candle + volume tutup + syarat gagal/lanjut
+  satu kalimat. Catatan keputusan/simpulan/syarat memakai
+  "tembus/uji ulang", bukan mengulang BREAKOUT/RETEST.
+- Bila label chart dimatikan di pengaturan, vonis pindah ke
+  baris Status dashboard — tetap tepat satu kali.
+- Label peristiwa lama DITOLAK/GAGAL dihapus dari chart dan
+  riwayat dashboard hanya tampil ≤3 candle: riwayat lama tidak
+  boleh berdampingan bertentangan dengan vonis/harga sekarang
+  (temuan owner 19:46 WIB: DITOLAK lama tampil saat harga naik).
+- Logika status ketat v62 tidak dilonggarkan: BREAKOUT hanya
+  candle TUTUP menembus, kelas penuh volume tutup ≥1,0x,
+  intrabar tetap TEMBUS?/SENTUH.
+
+Terverifikasi chart owner 4 jam 24 Des 2026: editor versi 86
+tersimpan 19:48 WIB, compile bersih selain warning lama shadowing
+s1. Snapshot sebelum 19:34 WIB: BREAKOUT tampil tiga kali +
+DITOLAK lama. Snapshot sesudah 19:49 WIB: vonis tunggal
+"BREAKOUT R1 48,099" satu kali, tanpa DITOLAK/GAGAL lama;
+POSISI "Netral, zona mahal" / "Tembus sah, tunggu uji ulang";
+KEPUTUSAN "TUNGGU RETEST"; Status "R1 48,099 → Asia High 48,487
+(+.1%)" dengan catatan tutup 19:00 WIB, umur 1 candle, vol
+tembus 1.13x, gagal/lanjut eksplisit; tidak ada baris berlawanan
+dengan Keputusan. Sweep 5m/15m/30m/1h/4h/1d/1w bersih, kembali
+4 jam, layout All changes saved, satu instance.
+
+### Audit skill trading → indikator (v63)
+
+Skill: `day-trader` (paper-only, risiko 1–2%, urutan baca
+tren/MTF → lokasi → pemicu terkonfirmasi → risiko → keputusan).
+
+| Aturan skill | Bukti tegas di indikator |
+|---|---|
+| Tren/MTF dulu | Baris Tren/MTF + POSISI (tren+zona); keputusan BUY/SELL wajib MTF searah. |
+| Lokasi bukan pemicu | Level/Pivot, POC/VAH/VAL, premium/discount berlabel "Lokasi, bukan pemicu"; zona mahal = "lokasi jelek buat beli". |
+| Pemicu hanya candle tutup | BREAKOUT/BUY/SELL/SIAP retest hanya dari candle terkonfirmasi; intrabar TEMBUS?/SENTUH + "belum tutup". Wick bukan trigger. |
+| Volume konfirmasi | Kelas penuh ≥1,0x volume tutup; di bawahnya LEMAH. Volume jalan vs tutup vs tembus dibedakan namanya. |
+| Risiko fail-closed | Risiko maks 2%, qty cap notional ≤ modal, target 2R, kill-switch 2 SL beruntun, rem cooldown/chop. |
+| Kekuatan bukan probabilitas | Baris Kekuatan berlabel "bukan peluang menang". |
+| Syarat berubah eksplisit | Baris Syarat satu kalimat pemicu berikutnya, "bukan ramalan". |
+| Tabel konsisten dengan Keputusan | POSISI sadar-keputusan (SIAP/TUNGGU RETEST mengalahkan catatan zona); "Datar kuat" dihapus (tren Netral, kekuatan tren hanya di ADX); prioritas keputusan menjamin state tembus aktif tidak berdampingan WATCH. |
+| Satu status satu tempat | Vonis BREAKOUT satu label chart; alasan keputusan hanya di KEPUTUSAN (dihapus dari Skor); simpulan dobel di POSISI dihapus. |
+| Paper-only | Baris Update "Paper, bukan order"; alert berlabel paper. |
+| Yang belum bisa | Alert aktif terblokir paket Basic TradingView (limit 0 technical alerts, terbukti 24 Des 2026); alertcondition siap bila paket naik. Funding/OI konteks eksternal, belum di indikator. Backtest sampel kecil (42/52 trade), jurnal paper 30–50 sinyal/setup sebelum percaya parameter. |
+
+
 ## Pembaruan v62 (24 Des 2026) — Breakout tidak hilang, status tidak ambigu
 
 Masalah nyata 24 Des 2026 19:00 WIB: candle 4 jam tutup 48.318,37 di
@@ -59,10 +121,10 @@ S1/S2, Asia Low, Donchian-20 low. Nama + harga level selalu tampil.
 | BREAKOUT | Candle TUTUP di atas resistance, volume tutup ≥ ambang (default 1,0x rata-rata) DAN tutup > level + 0,1 ATR. |
 | BREAKOUT LEMAH | Candle tutup tetap di atas resistance, tetapi volume tutup < ambang ATAU tutup hanya ≤ level + 0,1 ATR. Arah sah, kualitas lemah. |
 | BREAKDOWN / BREAKDOWN LEMAH | Cermin persis BREAKOUT di support. |
-| DITOLAK, BUKAN BREAKOUT/BREAKDOWN | Tidak ada state aktif; candle menyentuh level lalu tutup kembali ke sisi dalam. |
-| BREAKOUT GAGAL / BREAKDOWN GAGAL | Sesudah state aktif, candle tutup kembali melewati level ke arah gagal; state dibersihkan. |
+| DITOLAK | Tidak ada state aktif; candle menyentuh level lalu tutup kembali ke sisi dalam. |
+| GAGAL | Sesudah state aktif, candle tutup kembali melewati level ke arah gagal; state dibersihkan. |
 | RETEST BERTAHAN | Sesudah breakout, candle tutup berikutnya turun menyentuh area level (low ≤ level + 0,1 ATR) tetapi tutup tetap di atas level; cermin untuk breakdown. Dicatat sekali sampai gagal/naik kelas. |
-| Belum ada breakout | Tidak ada state aktif, tidak ada status live, tidak ada peristiwa dalam 30 bar terakhir. |
+| Belum tembus level | Tidak ada state aktif, tidak ada status live, tidak ada peristiwa dalam 30 bar terakhir. |
 
 Keputusan (urutan prioritas persis): BUY/SELL penuh (tren + MTF +
 skor ≥60/≤40 + ADX ≥20 + lokasi/RR layak, hanya candle
@@ -329,7 +391,7 @@ rencana entry / STOP LOSS / TAKE PROFIT + ukuran posisi.
 
 ## File
 
-- `MASJAVAS-ULTIMATE-BTC.pine` — indikator utama (v62).
+- `MASJAVAS-ULTIMATE-BTC.pine` — indikator utama (v63).
 - `MASJAVAS-ULTIMATE-BTC-STRATEGY.pine` — strategi pendamping untuk backtest
   di Strategy Tester, logika sinyal sama dengan indikator.
 
