@@ -1,5 +1,27 @@
 # MASJAVAS ULTIMATE BTC — All-in-One
 
+## Pembaruan v54 (24 Des 2026) — Tabel bisa dilipat, dipindah, dikecilkan
+
+Grup pengaturan baru **"8. Tabel & Panel (lipat / pindah / kecilkan)"**:
+
+- **Mode tabel keputusan**: `Lengkap` (bawaan, 15 baris), `Ringkas`
+  (6 baris inti: Posisi, Keputusan, Kekuatan, Skor, Level, Syarat berubah),
+  atau `Sembunyi` (tabel hilang, chart bersih).
+- **Posisi tabel**: Kanan Atas (bawaan), Kiri Atas, Kanan Bawah,
+  Kiri Bawah, Tengah Atas.
+- **Ukuran tabel**: Kecil, Sedang (bawaan), Besar.
+- **Panel volume melayang**: tampil/sembunyi, posisi (Kiri Bawah bawaan,
+  Kanan Bawah, Kiri Atas, Kanan Atas, Tengah Bawah), ukuran
+  Kecil/Sedang (bawaan)/Besar.
+
+Logika sinyal/skor tidak berubah dari v53; backtest v50 tetap berlaku.
+Teruji 24 Des 2026 di chart pemilik (BINANCE:BTCUSDT, layout MASJAVAS BTC):
+snapshot mode Lengkap, Ringkas (tepat 6 baris), Sembunyi (tabel hilang,
+panel volume tetap), dan Kiri Atas + Kecil membuktikan pengaturan bekerja;
+sweep timeframe 5m, 15m, 30m, 1h, 4h, 1d, 1w tanpa error; keadaan akhir
+dikembalikan ke bawaan (Lengkap, Kanan Atas, Sedang, panel volume tampil
+Kiri Bawah Sedang), chart mingguan, layout tersimpan (`All changes saved`).
+
 ## Pembaruan v51 (24 Des 2026)
 
 - Garis Pivot historis kotak-kotak dihilangkan; hanya level Pivot periode berjalan yang digambar sebagai garis lurus berlabel (bukan Bollinger, bukan sinyal).
@@ -18,7 +40,7 @@ rencana entry / STOP LOSS / TAKE PROFIT + ukuran posisi.
 
 ## File
 
-- `MASJAVAS-ULTIMATE-BTC.pine` — indikator utama (v53).
+- `MASJAVAS-ULTIMATE-BTC.pine` — indikator utama (v54).
 - `MASJAVAS-ULTIMATE-BTC-STRATEGY.pine` — strategi pendamping untuk backtest
   di Strategy Tester, logika sinyal sama dengan indikator.
 
