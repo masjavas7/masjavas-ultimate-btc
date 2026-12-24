@@ -1,5 +1,30 @@
 # MASJAVAS ULTIMATE BTC — All-in-One
 
+## Pembaruan v59 (24 Des 2026) — Zona sesi jelas: ini Asia, ini London, ini NY
+
+- Arsiran sesi kini eksklusif dan lebih tebal/beda warna: Asia hijau,
+  London biru, New York oranye, overlap London+NY ungu paling kuat.
+  Satu zona satu warna, tidak bertumpuk membingungkan di 30m.
+- Label sesi besar (size normal) di awal zona, warna sama dengan
+  arsirannya, lengkap jam WIB yang dihitung dari jam lokal kota
+  (DST-aware): "ASIA 07-16 WIB", "LONDON 15-24 WIB" (musim dingin;
+  14-23 saat DST), "LONDON+NY RAMAI 20-24 WIB", "NEW YORK 20-05 WIB"
+  (19-04 saat DST). Label NY muncul saat NY sendirian (sesudah London
+  tutup), jadi tidak ada dua label bertumpuk di bar yang sama.
+- Label High/Low sesi dipendekkan ("LONDON H 47,xxx" / "LONDON L ...").
+- Dashboard baris Sesi/Asia menyebut sesi aktif terbaru di depan:
+  "NY+London RAMAI" / "New York" / "London (Asia s.d. 16.00 WIB)" /
+  "London" / "Asia".
+- Logika sinyal/skor TIDAK berubah, backtest v50 tetap berlaku.
+  Risiko maks 2%, anti-repaint, paper only.
+- Teruji 24 Des 2026 di chart pemilik (BINANCE:BTCUSDT 30m, layout
+  MASJAVAS BTC): editor versi 80 tersimpan (hanya warning lama s1),
+  snapshot 30m membuktikan zona hijau/biru/ungu/oranye + label jam WIB
+  terbaca sekilas dan dashboard "London (Asia s.d. 16.00 WIB)";
+  sweep 5m/15m/30m/1h/4h/1d/1w tanpa error runtime, chart dikembalikan
+  30m, layout "All changes saved". Pengaturan pemilik: Lengkap, Kiri
+  Bawah, Kecil; panel volume Kanan Atas, Sedang; tepat 1 instance.
+
 ## Pembaruan v58 (24 Des 2026) — Dashboard ringkas, range Asia di harian
 
 - Dashboard Lengkap 18 -> 16 baris: baris Volume digabung (nilai/rata-rata,
