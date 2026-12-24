@@ -96,3 +96,7 @@ ulang dari nol.
 - [systemic-quant/VwapSupertrend-mtf-indicator](https://github.com/systemic-quant/VwapSupertrend-mtf-indicator) — GPL-3.0 (ide rem anti-overtrading)
 - [mehmeterenyasar/tradingview-key-levels-indicator](https://github.com/mehmeterenyasar/tradingview-key-levels-indicator) — tanpa lisensi jelas (ide smart merging level)
 - [PyneSys/pynecore](https://github.com/PyneSys/pynecore) — Apache-2.0 (belum dipakai; backtest cukup lewat Strategy Tester)
+
+## v52 (24 Des 2026)
+
+Dashboard 15 baris 3 kolom: POSISI MARKET (dengan nama timeframe, update tiap tick), KEPUTUSAN, meter kekuatan keputusan, skor/alasan, level terdekat atas/bawah, syarat keputusan berubah, tren/MTF, ADX/zona, volume/rata-rata, kekuatan volume, VWAP, momentum, rencana risiko, kapitulasi/euforia + sinyal terakhir, jam update/sisa candle. Batang volume lebih tinggi dan terbaca dengan garis VOL MA20 (kuning) + VOL MA50 (biru muda) berlabel. Nilai legenda disembunyikan agar tidak menimpa tabel. Logika sinyal/skor tidak berubah dari v50/v51.
