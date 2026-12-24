@@ -46,9 +46,15 @@
 // support=POC tidak dobel, keputusan candle berjalan ditandai
 // "belum tutup", alert BUY/SELL berlabel paper. Logika sinyal/skor
 // pada candle terkonfirmasi TIDAK berubah (backtest v50 berlaku).
+// v57: ZONA SESI TRADING Asia / London / New York — arsiran latar
+// lembut + label kecil di awal sesi (intraday saja), baris dashboard
+// sesi sekarang + sesi berikutnya. Jam sesi lokal tiap kota
+// (Asia/Tokyo 09-18, Europe/London 08-17, America/New_York 08-17)
+// sehingga London/New York otomatis ikut DST. Konteks waktu saja,
+// BUKAN pemicu: skor/sinyal TIDAK berubah (backtest v50 berlaku).
 //
 // Mode tampilan (preset):
-//   Bersih      = EMA, SuperTrend, Pivot, VWAP, volume, zona volume S/R, dashboard
+//   Bersih      = EMA, SuperTrend, Pivot, VWAP, volume, zona volume S/R, zona sesi, dashboard
 //   Trader      = Bersih + PDH/PDL/PWH/PWL, EQ, divergensi
 //   Smart Money = Bersih + BOS/CHoCH, order block, FVG, likuiditas
 //   Lengkap     = semua fitur menyala
@@ -123,7 +129,7 @@ riskPct     = input.float(1.0, "Risiko per sinyal (% modal, maks 2)", minval=0.1
 
 // ── 8. Dashboard ───────────────────────────────────────────────────
 grpDash = "8. Tabel & Panel (lipat / pindah / kecilkan)"
-dashMode = input.string("Lengkap", "Mode tabel keputusan", options=["Lengkap", "Ringkas", "Sembunyi"], group=grpDash, tooltip="Lengkap = 16 baris semua info. Ringkas = 6 baris inti saja (Posisi, Keputusan, Kekuatan, Skor, Level, Syarat berubah). Sembunyi = tabel hilang, chart bersih.")
+dashMode = input.string("Lengkap", "Mode tabel keputusan", options=["Lengkap", "Ringkas", "Sembunyi"], group=grpDash, tooltip="Lengkap = 18 baris semua info. Ringkas = 6 baris inti saja (Posisi, Keputusan, Kekuatan, Skor, Level, Syarat berubah). Sembunyi = tabel hilang, chart bersih.")
 dashPos  = input.string("Kanan Atas", "Posisi tabel keputusan", options=["Kanan Atas", "Kiri Atas", "Kanan Bawah", "Kiri Bawah", "Tengah Atas"], group=grpDash)
 dashSize = input.string("Sedang", "Ukuran tabel keputusan", options=["Kecil", "Sedang", "Besar"], group=grpDash, tooltip="Kecil = huruf dirapatkan, tabel lebih sempit. Sedang = bawaan terbaca. Besar = huruf paling besar.")
 volShow  = input.bool(true, "Panel volume melayang tampil", group=grpDash, tooltip="Matikan untuk menyembunyikan panel VOLUME 30 BAR.")
@@ -136,6 +142,15 @@ inVolSR    = input.bool(true, "Zona S/R berbasis volume (POC/VAH/VAL)", group=gr
 volSRLen   = input.int(200, "Rentang profil volume (bar)", minval=50, maxval=500, group=grpVolSR)
 volSRBins  = input.int(24, "Baris harga profil (bins)", minval=10, maxval=50, group=grpVolSR)
 volSRVAPct = input.int(70, "Value Area (%)", minval=50, maxval=90, group=grpVolSR)
+
+// ── 10. Zona sesi trading ──────────────────────────────────────────
+grpSession = "10. Zona Sesi Trading (Asia/London/New York)"
+inSessions    = input.bool(true, "Zona sesi tampil (arsiran latar)", group=grpSession, tooltip="Arsiran lembut jam sesi Asia (Tokyo 09-18), London (08-17), New York (08-17) waktu lokal tiap kota; London/New York otomatis ikut DST. Hanya intraday. Konteks waktu, bukan sinyal.")
+inSessAsia    = input.bool(true, "Sesi Asia (Tokyo)", group=grpSession)
+inSessLondon  = input.bool(true, "Sesi London", group=grpSession)
+inSessNewYork = input.bool(true, "Sesi New York", group=grpSession)
+inSessLabels  = input.bool(true, "Label kecil awal sesi", group=grpSession)
+inSessHL      = input.bool(true, "Garis High/Low sesi berjalan/terakhir", group=grpSession, tooltip="High/Low sesi yang sedang jalan (atau terakhir selesai) sebagai acuan likuiditas/sweep. Konteks, bukan sinyal.")
 f_pos(txt) =>
     txt == "Kiri Atas" ? position.top_left : txt == "Kanan Bawah" ? position.bottom_right : txt == "Kiri Bawah" ? position.bottom_left : txt == "Tengah Atas" ? position.top_center : txt == "Tengah Bawah" ? position.bottom_center : position.top_right
 
@@ -170,6 +185,115 @@ showSignals         = inSignals
 showPlan            = inPlan
 showDash            = dashMode != "Sembunyi"
 showVolSR           = inVolSR
+showSessions        = inSessions
+
+// ═══ ZONA SESI TRADING (v57) ═══════════════════════════════════════
+// Jam lokal tiap kota -> London/New York DST-aware otomatis.
+// Arsiran hanya intraday; di daily/weekly sesi tidak bermakna visual.
+sessAsia    = showSessions and inSessAsia and timeframe.isintraday and not na(time(timeframe.period, "0900-1800", "Asia/Tokyo"))
+sessLondon  = showSessions and inSessLondon and timeframe.isintraday and not na(time(timeframe.period, "0800-1700", "Europe/London"))
+sessNewYork = showSessions and inSessNewYork and timeframe.isintraday and not na(time(timeframe.period, "0800-1700", "America/New_York"))
+bgcolor(sessAsia ? color.new(color.teal, 93) : na, title="Sesi Asia")
+bgcolor(sessLondon ? color.new(color.blue, 93) : na, title="Sesi London")
+bgcolor(sessNewYork ? color.new(color.orange, 93) : na, title="Sesi New York")
+bgcolor(sessLondon and sessNewYork ? color.new(color.purple, 88) : na, title="Overlap London-New York")
+f_sessLabel(on, txt, col) =>
+    if inSessLabels and on and not on[1] and bar_index > last_bar_index - 300
+        label.new(bar_index, high, txt, style=label.style_label_down, color=color.new(col, 15), textcolor=color.white, size=size.small)
+f_sessLabel(sessAsia, "ASIA", color.teal)
+f_sessLabel(sessLondon, "LONDON", color.blue)
+f_sessLabel(sessNewYork, "NEW YORK", color.orange)
+f_sessLabel(sessLondon and sessNewYork, "LONDON+NY RAMAI", color.purple)
+// High/Low tiap sesi: reset di awal sesi, update selama sesi jalan,
+// disimpan sebagai sesi terakhir saat sesi selesai.
+var float asiaHi = na
+var float asiaLo = na
+var float londonHi = na
+var float londonLo = na
+var float nyHi = na
+var float nyLo = na
+var string lastSessName = ""
+var float lastSessHi = na
+var float lastSessLo = na
+if sessAsia and not sessAsia[1]
+    asiaHi := high
+    asiaLo := low
+if sessAsia
+    asiaHi := math.max(nz(asiaHi, high), high)
+    asiaLo := math.min(nz(asiaLo, low), low)
+if not sessAsia and sessAsia[1] and not na(asiaHi)
+    lastSessName := "ASIA"
+    lastSessHi := asiaHi
+    lastSessLo := asiaLo
+if sessLondon and not sessLondon[1]
+    londonHi := high
+    londonLo := low
+if sessLondon
+    londonHi := math.max(nz(londonHi, high), high)
+    londonLo := math.min(nz(londonLo, low), low)
+if not sessLondon and sessLondon[1] and not na(londonHi)
+    lastSessName := "LONDON"
+    lastSessHi := londonHi
+    lastSessLo := londonLo
+if sessNewYork and not sessNewYork[1]
+    nyHi := high
+    nyLo := low
+if sessNewYork
+    nyHi := math.max(nz(nyHi, high), high)
+    nyLo := math.min(nz(nyLo, low), low)
+if not sessNewYork and sessNewYork[1] and not na(nyHi)
+    lastSessName := "NEW YORK"
+    lastSessHi := nyHi
+    lastSessLo := nyLo
+// Sweep range Asia oleh London/New York: harga keluar range Asia
+// lalu tutup kembali ke dalam = liquidity sweep (waspada pantul/
+// tolak), tutup bertahan di luar = breakout searah sesi.
+var bool sweptAsiaLow = false
+var bool sweptAsiaHigh = false
+if sessAsia and not sessAsia[1]
+    sweptAsiaLow := false
+    sweptAsiaHigh := false
+if (sessLondon or sessNewYork) and not na(asiaHi) and not na(asiaLo)
+    if low < asiaLo and close > asiaLo
+        sweptAsiaLow := true
+    if high > asiaHi and close < asiaHi
+        sweptAsiaHigh := true
+var array<line> sessHLLines = array.new<line>()
+var array<label> sessHLLabels = array.new<label>()
+if barstate.islast
+    for l in sessHLLines
+        line.delete(l)
+    for lb in sessHLLabels
+        label.delete(lb)
+    array.clear(sessHLLines)
+    array.clear(sessHLLabels)
+    if showSessions and inSessHL and timeframe.isintraday
+        hlName = sessNewYork ? "NEW YORK" : sessLondon ? "LONDON" : sessAsia ? "ASIA" : lastSessName
+        hlHi = sessNewYork ? nyHi : sessLondon ? londonHi : sessAsia ? asiaHi : lastSessHi
+        hlLo = sessNewYork ? nyLo : sessLondon ? londonLo : sessAsia ? asiaLo : lastSessLo
+        if hlName != "" and not na(hlHi) and not na(hlLo)
+            array.push(sessHLLines, line.new(bar_index - 60, hlHi, bar_index + 30, hlHi, color=color.new(color.white, 35), style=line.style_dotted))
+            array.push(sessHLLines, line.new(bar_index - 60, hlLo, bar_index + 30, hlLo, color=color.new(color.white, 35), style=line.style_dotted))
+            array.push(sessHLLabels, label.new(bar_index + 30, hlHi, hlName + " HIGH  " + str.tostring(math.round(hlHi), "#,###"), style=label.style_label_left, color=color.new(color.gray, 0), textcolor=color.white, size=size.small))
+            array.push(sessHLLabels, label.new(bar_index + 30, hlLo, hlName + " LOW  " + str.tostring(math.round(hlLo), "#,###"), style=label.style_label_left, color=color.new(color.gray, 0), textcolor=color.white, size=size.small))
+// Sesi sekarang/berikutnya dari jam dinding tiap kota (untuk dashboard)
+tokyoH = hour(timenow, "Asia/Tokyo")
+tokyoM = minute(timenow, "Asia/Tokyo")
+londonH = hour(timenow, "Europe/London")
+londonM = minute(timenow, "Europe/London")
+nyH = hour(timenow, "America/New_York")
+nyM = minute(timenow, "America/New_York")
+nowAsia = tokyoH >= 9 and tokyoH < 18
+nowLondon = londonH >= 8 and londonH < 17
+nowNewYork = nyH >= 8 and nyH < 17
+f_minsTo(h, m, startH) => ((startH * 60 - (h * 60 + m)) % 1440 + 1440) % 1440
+minsAsia = nowAsia ? 9999 : f_minsTo(tokyoH, tokyoM, 9)
+minsLondon = nowLondon ? 9999 : f_minsTo(londonH, londonM, 8)
+minsNewYork = nowNewYork ? 9999 : f_minsTo(nyH, nyM, 8)
+nextSessName = minsAsia <= minsLondon and minsAsia <= minsNewYork ? "Asia" : minsLondon <= minsNewYork ? "London" : "New York"
+nextSessMins = math.min(minsAsia, math.min(minsLondon, minsNewYork))
+curSessTxt = (nowAsia ? "Asia" : "") + (nowAsia and (nowLondon or nowNewYork) ? " + " : "") + (nowLondon ? "London" : "") + (nowLondon and nowNewYork ? " + " : "") + (nowNewYork ? "New York" : "")
+curSessTxt := curSessTxt == "" ? "Di luar sesi utama" : curSessTxt
 
 // ═══ TREN ══════════════════════════════════════════════════════════
 ema20  = ta.ema(close, 20)
@@ -904,12 +1028,12 @@ if barstate.islast
         array.push(vsrLines, line.new(vsrX1, vsrVAL, vsrX2, vsrVAL, color=color.new(color.aqua, 25), style=line.style_dashed))
         array.push(vsrLabels, label.new(vsrX2, vsrVAL, "VAL  " + str.tostring(math.round(vsrVAL), "#,###"), style=label.style_label_left, color=color.new(color.aqua, 0), textcolor=color.black, size=size.small))
 
-// ═══ DASHBOARD (v55 16 baris; v54 Lengkap/Ringkas/Sembunyi) ═══════
+// ═══ DASHBOARD (v57 18 baris; v54 Lengkap/Ringkas/Sembunyi) ═══════
 dashRingkas = dashMode == "Ringkas"
 dashTxtSize  = dashSize == "Kecil" ? size.small : dashSize == "Besar" ? size.large : size.normal
 dashBigSize  = dashSize == "Kecil" ? size.normal : dashSize == "Besar" ? size.huge : size.large
 dashNoteSize = dashSize == "Kecil" ? size.small : size.normal
-var table dash = table.new(f_pos(dashPos), showDash ? 3 : 1, showDash ? (dashRingkas ? 6 : 16) : 1, bgcolor=showDash ? color.new(color.black, 0) : color.new(color.black, 100), border_width=showDash ? 2 : 0, border_color=color.new(color.white, 40))
+var table dash = table.new(f_pos(dashPos), showDash ? 3 : 1, showDash ? (dashRingkas ? 6 : 18) : 1, bgcolor=showDash ? color.new(color.black, 0) : color.new(color.black, 100), border_width=showDash ? 2 : 0, border_color=color.new(color.white, 40))
 f_cellBg(col) =>
     col == color.red ? color.rgb(153, 27, 27) : col == color.lime ? color.rgb(22, 101, 52) : col == color.yellow ? color.rgb(146, 64, 14) : color.rgb(31, 41, 55)
 f_row(row, name, value, col, note) =>
@@ -971,6 +1095,11 @@ if showDash and barstate.islast
     vsrTxt = showVolSR and not na(vsrPOC) ? "POC " + f_price(vsrPOC) + " | S " + (na(vsrSup) ? "—" : f_price(vsrSup)) + " | R " + (na(vsrRes) ? "—" : f_price(vsrRes)) : "Mati (grup 9)"
     vsrNote = showVolSR and not na(vsrPOC) ? (close > vsrVAH ? "Di atas area nilai, pembeli kuat" : close < vsrVAL ? "Di bawah area nilai, penjual kuat" : "Di dalam area nilai " + f_price(vsrVAL) + "–" + f_price(vsrVAH)) : "Zona volume support/resistance"
     f_row(14, "Zona volume S/R", vsrTxt, showVolSR and not na(vsrVAH) and close > vsrVAH ? color.lime : showVolSR and not na(vsrVAL) and close < vsrVAL ? color.red : color.yellow, vsrNote)
+    nextSessTxt = nextSessMins >= 60 ? "±" + str.tostring(math.floor(nextSessMins / 60)) + "j " + str.tostring(nextSessMins % 60) + "m" : "±" + str.tostring(nextSessMins) + "m"
+    f_row(15, "Sesi trading", curSessTxt + (nowLondon and nowNewYork ? " (overlap paling ramai)" : "") + " | " + str.format_time(timenow, "HH:mm", "Asia/Jakarta") + " WIB | Berikutnya " + nextSessName + " " + nextSessTxt, nowLondon and nowNewYork ? color.yellow : nowLondon or nowNewYork ? color.yellow : nowAsia ? color.lime : color.white, "Asia sepi, overlap London+NY paling ramai; konteks, bukan sinyal")
+    sessPrefix = nowNewYork ? "NY" : nowLondon ? "London" : nowAsia ? "Asia" : "Harga"
+    asiaRangeTxt = na(asiaHi) or na(asiaLo) ? "Range Asia belum ada (buka intraday)" : "Asia H " + f_price(asiaHi) + " L " + f_price(asiaLo) + " | " + (sweptAsiaLow and close > asiaLo ? "Sweep bawah range Asia lalu reclaim = waspada pantul" : sweptAsiaHigh and close < asiaHi ? "Sweep atas range Asia lalu ditolak = waspada turun" : close > asiaHi ? sessPrefix + " di atas range Asia = bias naik sesi ini" : close < asiaLo ? sessPrefix + " di bawah range Asia = bias turun sesi ini" : sessPrefix + " masih di dalam range Asia = belum ada arah sesi")
+    f_row(16, "Range Asia vs sesi", asiaRangeTxt, na(asiaHi) ? color.white : sweptAsiaLow and close > asiaLo ? color.lime : sweptAsiaHigh and close < asiaHi ? color.red : close > asiaHi ? color.lime : close < asiaLo ? color.red : color.yellow, "Arah sesi sering ditentukan lawan range Asia; konteks, bukan sinyal")
     msLeft = math.max(time_close - timenow, 0)
     leftTxt = msLeft >= 86400000 ? str.tostring(msLeft / 86400000, "#.0") + " hari" : msLeft >= 3600000 ? str.tostring(msLeft / 3600000, "#.0") + " jam" : str.tostring(math.floor(msLeft / 60000)) + " mnt " + str.tostring(math.floor(msLeft % 60000 / 1000)) + " dtk"
-    f_row(15, "Update / Candle", str.format_time(timenow, "HH:mm:ss", "Asia/Jakarta") + " WIB | tutup " + leftTxt, color.white, "Update tiap tick, ikut timeframe " + tfName)
+    f_row(17, "Update / Candle", str.format_time(timenow, "HH:mm:ss", "Asia/Jakarta") + " WIB | tutup " + leftTxt, color.white, "Update tiap tick, ikut timeframe " + tfName)
