@@ -18,7 +18,7 @@ rencana entry / STOP LOSS / TAKE PROFIT + ukuran posisi.
 
 ## File
 
-- `MASJAVAS-ULTIMATE-BTC.pine` — indikator utama (v50).
+- `MASJAVAS-ULTIMATE-BTC.pine` — indikator utama (v52).
 - `MASJAVAS-ULTIMATE-BTC-STRATEGY.pine` — strategi pendamping untuk backtest
   di Strategy Tester, logika sinyal sama dengan indikator.
 
@@ -99,4 +99,8 @@ ulang dari nol.
 
 ## v52 (24 Des 2026)
 
-Dashboard 15 baris 3 kolom: POSISI MARKET (dengan nama timeframe, update tiap tick), KEPUTUSAN, meter kekuatan keputusan, skor/alasan, level terdekat atas/bawah, syarat keputusan berubah, tren/MTF, ADX/zona, volume/rata-rata, kekuatan volume, VWAP, momentum, rencana risiko, kapitulasi/euforia + sinyal terakhir, jam update/sisa candle. Batang volume lebih tinggi dan terbaca dengan garis VOL MA20 (kuning) + VOL MA50 (biru muda) berlabel. Nilai legenda disembunyikan agar tidak menimpa tabel. Logika sinyal/skor tidak berubah dari v50/v51.
+Dashboard 15 baris 3 kolom: POSISI MARKET (dengan nama timeframe, update tiap tick), KEPUTUSAN, meter kekuatan keputusan, skor/alasan, level terdekat atas/bawah, syarat keputusan berubah, tren/MTF, ADX/zona, volume/rata-rata, kekuatan volume, VWAP, momentum, rencana risiko, kapitulasi/euforia + sinyal terakhir, jam update/sisa candle. Nilai legenda disembunyikan agar tidak menimpa tabel. Logika sinyal/skor tidak berubah dari v50/v51.
+
+Zona volume terpisah di paling bawah: batang volume + garis rata-rata VOL MA20 (kuning) dan VOL MA50 (biru muda) digambar dalam pita khusus di bawah low 60 bar terakhir, dengan celah 1 ATR dari candle terendah, garis pemisah putus-putus, dan latar zona transparan — tidak menimpa area harga/candle. Satu label gabungan terbaca, mis. `VOL MA20 ▼ .22x | MA50 biru: MA20 di bawah`. Catatan jujur: satu script overlay Pine tidak bisa membuat pane volume terpisah sejati; ini zona bawah terpisah di dalam pane harga. Pane volume sejati butuh indikator Volume bawaan TradingView atau script volume terpisah, yang memakai slot indikator kedua (tidak tersedia di akun Basic).
+
+Teruji tanpa error 24 Des 2026 di timeframe 5m, 15m, 30m, 1h, 4h, 1d, 1w; snapshot weekly + 4h membuktikan celah zona volume dari candle.
