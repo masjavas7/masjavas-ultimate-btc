@@ -137,6 +137,14 @@
 // Naik/Datar/Turun (ambang ATR) + jarak harga + R2, fit lemah
 // disebut jangan baca tren. Bukan pemicu; sinyal/skor/gerbang
 // TIDAK diubah. Rainbow dilewati: keterangan ARAH sudah penuh.
+// v66 fase 4 (poin 4 opsi A, dashboard padat saja): Lengkap
+// 17 -> 14 baris (fase 3 menambah Tren Linear jadi 17, jadi
+// target jujur 14 bukan 13). Skor digabung ke Kekuatan, VWAP
+// D/W digabung ke Level, Update digabung ke Sesi/Asia; semua
+// nilai + keterangan lama tetap tampil, Tren Linear tetap ada.
+// Ringkas tetap 6 baris (ARAH, KEPUTUSAN, Kekuatan/Skor,
+// Level/VWAP, Syarat, Tren/MTF). Logika sinyal/skor/gerbang/
+// tangga/linear TIDAK diubah.
 //
 // Mode tampilan (preset):
 //   Bersih      = EMA, SuperTrend, Pivot, VWAP, volume, zona volume S/R, zona sesi, dashboard
@@ -214,7 +222,7 @@ riskPct     = input.float(1.0, "Risiko per sinyal (% modal, maks 2)", minval=0.1
 
 // ── 8. Dashboard ───────────────────────────────────────────────────
 grpDash = "8. Tabel & Panel (lipat / pindah / kecilkan)"
-dashMode = input.string("Lengkap", "Mode tabel keputusan", options=["Lengkap", "Ringkas", "Sembunyi"], group=grpDash, tooltip="Lengkap = 17 baris semua info. Ringkas = 6 baris inti saja (Posisi, Keputusan, Kekuatan, Skor, Level, Syarat berubah). Sembunyi = tabel hilang, chart bersih.")
+dashMode = input.string("Lengkap", "Mode tabel keputusan", options=["Lengkap", "Ringkas", "Sembunyi"], group=grpDash, tooltip="Lengkap = 14 baris semua info (Skor gabung Kekuatan, VWAP gabung Level, Update gabung Sesi/Asia). Ringkas = 6 baris inti saja (ARAH, Keputusan, Kekuatan/Skor, Level/VWAP, Syarat, Tren/MTF). Sembunyi = tabel hilang, chart bersih.")
 dashPos  = input.string("Kanan Atas", "Posisi tabel keputusan", options=["Kanan Atas", "Kiri Atas", "Kanan Bawah", "Kiri Bawah", "Tengah Atas"], group=grpDash)
 dashSize = input.string("Sedang", "Ukuran tabel keputusan", options=["Kecil", "Sedang", "Besar"], group=grpDash, tooltip="Kecil = huruf dirapatkan, tabel lebih sempit. Sedang = bawaan terbaca. Besar = huruf paling besar.")
 volShow  = input.bool(true, "Panel volume melayang tampil", group=grpDash, tooltip="Matikan untuk menyembunyikan panel VOLUME 30 BAR.")
@@ -1524,12 +1532,12 @@ if barstate.islast
         array.push(vsrLines, line.new(vsrX1, vsrVAL, vsrX2, vsrVAL, color=color.new(color.aqua, 25), style=line.style_dashed))
         array.push(vsrLabels, label.new(vsrX2, vsrVAL, "VAL  " + str.tostring(math.round(vsrVAL), "#,###"), style=label.style_label_left, color=color.new(color.aqua, 0), textcolor=color.black, size=size.small))
 
-// ═══ DASHBOARD (v58 16 baris; v54 Lengkap/Ringkas/Sembunyi) ═══════
+// ═══ DASHBOARD (v66 fase 4: Lengkap 14 baris; Ringkas 6) ═══════
 dashRingkas = dashMode == "Ringkas"
 dashTxtSize  = dashSize == "Kecil" ? size.small : dashSize == "Besar" ? size.large : size.normal
 dashBigSize  = dashSize == "Kecil" ? size.normal : dashSize == "Besar" ? size.huge : size.large
 dashNoteSize = dashSize == "Kecil" ? size.small : size.normal
-var table dash = table.new(f_pos(dashPos), showDash ? 3 : 1, showDash ? (dashRingkas ? 6 : 17) : 1, bgcolor=showDash ? color.new(color.black, 0) : color.new(color.black, 100), border_width=showDash ? 2 : 0, border_color=color.new(color.white, 40))
+var table dash = table.new(f_pos(dashPos), showDash ? 3 : 1, showDash ? (dashRingkas ? 6 : 14) : 1, bgcolor=showDash ? color.new(color.black, 0) : color.new(color.black, 100), border_width=showDash ? 2 : 0, border_color=color.new(color.white, 40))
 f_cellBg(col) =>
     col == color.red ? color.rgb(153, 27, 27) : col == color.lime ? color.rgb(22, 101, 52) : col == color.yellow ? color.rgb(146, 64, 14) : color.rgb(31, 41, 55)
 f_row(row, name, value, col, note) =>
@@ -1598,24 +1606,22 @@ if showDash and barstate.islast
     for i = 1 to 10
         meter += i <= confBars ? "█" : "░"
     confTxt = conf >= 70 ? "Sangat kuat" : conf >= 45 ? "Kuat" : conf >= 25 ? "Sedang" : "Lemah/ragu"
-    f_row(2, "Kekuatan", meter + " " + str.tostring(conf) + "% " + (score > 50 ? "NAIK" : score < 50 ? "TURUN" : "NETRAL"), decCol, confTxt + " · bukan peluang menang")
     scoreDelta = score - nz(score[1], score)
-    f_row(3, "Skor", str.tostring(math.round(score)) + (scoreDelta > 0.5 ? " ▲+" + str.tostring(math.round(scoreDelta)) : scoreDelta < -0.5 ? " ▼" + str.tostring(math.round(scoreDelta)) : " ■0"), score >= 60 ? color.lime : score <= 40 ? color.red : color.yellow, score >= 60 ? "60+ kuat naik" : score <= 40 ? "40- kuat turun" : "Tengah/ragu")
+    f_row(2, "Kekuatan/Skor", meter + " " + str.tostring(conf) + "% " + (score > 50 ? "NAIK" : score < 50 ? "TURUN" : "NETRAL") + " | Skor " + str.tostring(math.round(score)) + (scoreDelta > 0.5 ? " ▲+" + str.tostring(math.round(scoreDelta)) : scoreDelta < -0.5 ? " ▼" + str.tostring(math.round(scoreDelta)) : " ■0"), decCol, confTxt + " · bukan peluang menang | " + (score >= 60 ? "60+ kuat naik" : score <= 40 ? "40- kuat turun" : "Tengah/ragu"))
     resDistPct = (nextRes - close) / close * 100
     supDistPct = (nextSup - close) / close * 100
     pivotDistPct = (pivotP - close) / close * 100
-    f_row(4, "Level", "Atas " + f_price(nextRes) + " " + f_pct(resDistPct) + " | Bawah " + f_price(nextSup) + " " + f_pct(supDistPct), color.yellow, "Lokasi, bukan pemicu")
+    f_row(3, "Level/VWAP", "Atas " + f_price(nextRes) + " " + f_pct(resDistPct) + " | Bawah " + f_price(nextSup) + " " + f_pct(supDistPct) + " | VWAP D/W " + (na(vwapD) ? "—" : close > vwapD ? "Di atas" : "Di bawah") + " / " + (na(vwapW) ? "—" : close > vwapW ? "Di atas" : "Di bawah"), color.yellow, "Lokasi, bukan pemicu | VWAP vs harga rata-rata")
     // Syarat keputusan berubah (kondisi pemicu berikutnya yang terukur)
     syaratTxt = boDir != 0 ? ladderStage == 0 and ladderExpired ? "Pemicu baru: retest " + f_price(boLevel) + " bertahan atau tutup " + (boDir == 1 ? ">" : "<") + f_price(ladderTargetDisp) + "; lama batal" : ladderStage == 0 ? "1/3 bila uji ulang " + f_price(boLevel) + " bertahan tutup" + (ladderGateOk ? "" : " + " + ladderBlockTxt + " lepas") + "; batas " + str.tostring(ladderLimit) + " candle (umur " + ladderAgeTxt + "), lewat batal/WATCH" : ladderStage == 1 ? "Tambah 2/3 bila vol tutup ≥1.00x atau tutup " + (boDir == 1 ? ">" : "<") + f_price(ladderTargetDisp) + (ladderGateOk ? ", gerbang tetap" : " + " + ladderBlockTxt + " lepas") + "; batas " + str.tostring(ladderLimit) + " candle (umur " + ladderAgeTxt + "), lewat tahan 1/3" : ladderStage == 2 ? "Tambah 3/3 bila TF besar reclaim searah (" + htf1Name + "/" + htf2Name + ")" + (ladderGateOk ? ", gerbang tetap" : " + " + ladderBlockTxt + " lepas") + "; batas " + str.tostring(ladderLimit) + " candle (umur " + ladderAgeTxt + "), lewat tahan 2/3" : "Pegang 3/3; batal tutup " + (boDir == 1 ? "<" : ">") + f_price(boLevel) + "; target " + f_price(ladderTargetDisp) : siapBuyState ? "Tambah 2/3 bila vol tutup ≥1.00x atau tutup >" + f_price(nextRes) + "; batas " + str.tostring(ladderLimit) + " candle, lewat tahan 1/3" : siapSellState ? "Tambah 2/3 bila vol tutup ≥1.00x atau tutup <" + f_price(nextSup) + "; batas " + str.tostring(ladderLimit) + " candle, lewat tahan 1/3" : decision == "BUY" ? "Batal bila tutup < EMA200 " + f_price(ema200) + "; target " + f_price(nextRes) : decision == "SELL" ? "Batal bila tutup > EMA200 " + f_price(ema200) + "; target " + f_price(nextSup) : decision == "WATCH NAIK" ? "1/3 BUY bila tutup >" + f_price(nextRes) + " lalu retest bertahan; batas " + str.tostring(ladderLimit) + " candle, lewat batal/WATCH ulang" : decision == "WATCH TURUN" ? "1/3 SELL bila tutup <" + f_price(nextSup) + " lalu retest bertahan; batas " + str.tostring(ladderLimit) + " candle, lewat batal/WATCH ulang" : "1/3 BUY bila skor ≥55 + tutup >" + f_price(nextRes) + "; 1/3 SELL bila skor ≤45 + tutup <" + f_price(nextSup) + "; batas " + str.tostring(ladderLimit) + " candle"
     syaratTxt := syaratTxt + (nearBottom ? " | Bottom sah bila tutup >" + f_price(boDir == -1 ? boLevel : nextRes) + " atau kap ≥4/5 + WT▲" : nearTop ? " | Puncak sah bila tutup <" + f_price(boDir == 1 ? boLevel : nextSup) + " atau kap ≥4/5 + WT▼" : "")
-    f_row(5, "Syarat", syaratTxt, color.white, "Syarat berubah, bukan ramalan")
-    f_row(6, "Tren/MTF", (trendBull ? "BULL" : trendBear ? "BEAR" : "NETRAL") + " | " + (htf1Bull ? "BULL" : htf1Bear ? "BEAR" : "NETRAL") + "/" + (htf2Bull ? "BULL" : htf2Bear ? "BEAR" : "NETRAL"), mtfBull ? color.lime : mtfBear ? color.red : color.yellow, mtfBull ? "TF besar searah naik" : mtfBear ? "TF besar searah turun" : "TF belum kompak")
-    f_row(7, "ADX/Zona", str.tostring(math.round(adxVal)) + " " + regime + " | " + zoneName, adxVal < adxMin ? color.red : trendBear ? color.red : trendBull ? color.lime : color.yellow, adxVal >= 25 ? "Tren kuat: ikut arah" : adxVal >= adxMin ? "Tren ada: hati-hati" : "Chop: kecilkan atau skip")
-    f_rowBig(8, "Volume", f_fmtVol(volNow) + "/" + f_fmtVol(volMA) + " BTC " + str.tostring(volRatio, "#.00") + "x", volRatio >= 1.0 ? color.lime : color.yellow, volStatus + " jalan | tutup " + str.tostring(nz(volRatio[1], volRatio), "#.00") + "x " + (nz(volRatio[1], volRatio) >= 1.5 ? "SPIKE" : nz(volRatio[1], volRatio) >= 1.0 ? "DI ATAS RATA-RATA" : nz(volRatio[1], volRatio) >= 0.7 ? "NORMAL" : "LEMAH") + (obvUp ? " OBV▲" : " OBV▼") + " | Rem " + str.tostring(brakeFreq100) + "/100" + (volClimax ? " | Klimaks!" : volTrendUp ? " | MA naik" : " | MA turun"))
-    f_row(9, "VWAP D/W", (na(vwapD) ? "—" : close > vwapD ? "Di atas" : "Di bawah") + " / " + (na(vwapW) ? "—" : close > vwapW ? "Di atas" : "Di bawah"), not na(vwapD) and not na(vwapW) and close > vwapD and close > vwapW ? color.lime : not na(vwapD) and not na(vwapW) and close < vwapD and close < vwapW ? color.red : color.yellow, "Lokasi vs harga rata-rata")
+    f_row(4, "Syarat", syaratTxt, color.white, "Syarat berubah, bukan ramalan")
+    f_row(5, "Tren/MTF", (trendBull ? "BULL" : trendBear ? "BEAR" : "NETRAL") + " | " + (htf1Bull ? "BULL" : htf1Bear ? "BEAR" : "NETRAL") + "/" + (htf2Bull ? "BULL" : htf2Bear ? "BEAR" : "NETRAL"), mtfBull ? color.lime : mtfBear ? color.red : color.yellow, mtfBull ? "TF besar searah naik" : mtfBear ? "TF besar searah turun" : "TF belum kompak")
+    f_row(6, "ADX/Zona", str.tostring(math.round(adxVal)) + " " + regime + " | " + zoneName, adxVal < adxMin ? color.red : trendBear ? color.red : trendBull ? color.lime : color.yellow, adxVal >= 25 ? "Tren kuat: ikut arah" : adxVal >= adxMin ? "Tren ada: hati-hati" : "Chop: kecilkan atau skip")
+    f_rowBig(7, "Volume", f_fmtVol(volNow) + "/" + f_fmtVol(volMA) + " BTC " + str.tostring(volRatio, "#.00") + "x", volRatio >= 1.0 ? color.lime : color.yellow, volStatus + " jalan | tutup " + str.tostring(nz(volRatio[1], volRatio), "#.00") + "x " + (nz(volRatio[1], volRatio) >= 1.5 ? "SPIKE" : nz(volRatio[1], volRatio) >= 1.0 ? "DI ATAS RATA-RATA" : nz(volRatio[1], volRatio) >= 0.7 ? "NORMAL" : "LEMAH") + (obvUp ? " OBV▲" : " OBV▼") + " | Rem " + str.tostring(brakeFreq100) + "/100" + (volClimax ? " | Klimaks!" : volTrendUp ? " | MA naik" : " | MA turun"))
     wtZoneTxt = wt1 <= -53 ? "oversold" : wt1 < 0 ? "pulih" : wt1 < 53 ? "naik" : "jenuh"
     wtNoteTxt = wt1 <= -53 and wt1 > wt2 ? "Cross oversold kuat" : wt1 >= 53 and wt1 < wt2 ? "Jenuh, jangan kejar" : wt1 >= 53 ? "Jenuh, jangan kejar" : wt1 <= -53 ? "Oversold, tunggu cross naik" : "Pendukung, bukan keputusan"
-    f_row(10, "Momentum", "RSI " + str.tostring(math.round(rsi)) + " MACD" + (macdHist > 0 ? "▲" : "▼") + " WT " + str.tostring(math.round(wt1)) + (wt1 > wt2 ? "▲ " : "▼ ") + wtZoneTxt + " Stoch " + str.tostring(math.round(stochRsiK)), rsi > 55 ? color.lime : rsi < 45 ? color.red : color.yellow, rsi >= 70 ? "RSI jenuh beli" : rsi <= 30 ? "RSI jenuh jual" : wtNoteTxt)
+    f_row(8, "Momentum", "RSI " + str.tostring(math.round(rsi)) + " MACD" + (macdHist > 0 ? "▲" : "▼") + " WT " + str.tostring(math.round(wt1)) + (wt1 > wt2 ? "▲ " : "▼ ") + wtZoneTxt + " Stoch " + str.tostring(math.round(stochRsiK)), rsi > 55 ? color.lime : rsi < 45 ? color.red : color.yellow, rsi >= 70 ? "RSI jenuh beli" : rsi <= 30 ? "RSI jenuh jual" : wtNoteTxt)
     // v65: rencana paper selalu sinkron keputusan. Sinyal aktif memakai
     // rencana SL/TP berjalan; TUNGGU RETEST memakai level retest sebagai
     // entry, gagal tutup menembus level itu, target tembok berikut;
@@ -1638,24 +1644,23 @@ if showDash and barstate.islast
     fullDecision = decision == "BUY" or decision == "SELL"
     planTxt = fullDecision and planDir != 0 and not planConflict ? (planDir == 1 ? "BUY" : "SELL") + " SL " + f_price(planSL) + " TP " + f_price(planTP) + " Qty " + str.tostring(planQty, "#.######") + " · risiko " + str.tostring(riskAmount, "#,###.##") + " USDT" : boDir != 0 ? decision + (ladderStage == 0 ? " retest " : " acuan ") + f_price(ladderEntryDisp) + " · gagal tutup " + (boDir == 1 ? "<" : ">") + f_price(boLevel) + " · target " + f_price(ladderTargetDisp) + " · Qty tahap " + str.tostring(stageQty, "#.######") + " · risiko tahap " + str.tostring(stageRisk, "#,###.##") + " USDT" : fullDecision ? "RENCANA " + decision + " entry " + f_price(rpEntry) + " · gagal " + (rpDir == 1 ? "<" : ">") + f_price(rpStop) + " · target " + f_price(rpTarget) + " · Qty " + str.tostring(rpQty, "#.######") + " · risiko " + str.tostring(riskAmount, "#,###.##") + " USDT" : (str.startswith(decision, "SIAP BERTAHAP") ? decision + " acuan " : "RENCANA 1/3 " + (rpDir == 1 ? "BUY" : "SELL") + " entry ") + f_price(rpEntry) + " · gagal " + (rpDir == 1 ? "<" : ">") + f_price(rpStop) + " · target " + f_price(rpTarget) + " · Qty tahap " + str.tostring(stageQty, "#.######") + " · risiko tahap " + str.tostring(stageRisk, "#,###.##") + " USDT"
     killTxt = consecSl >= 2 ? "STOP: 2 SL beruntun!" : consecSl == 1 ? "1 SL beruntun, hati-hati" : "Risiko tahap " + str.tostring(stageRisk, "#,###.##") + " USDT; penuh " + str.tostring(riskAmount, "#,###.##") + " (" + str.tostring(riskPct, "#.0") + "%, maks 2%)"
-    f_row(11, "Risiko", planTxt, consecSl >= 2 ? color.red : rpDir == 1 ? color.lime : rpDir == -1 ? color.red : color.yellow, killTxt + (planConflict ? " | Riwayat: rencana " + (planDir == 1 ? "BUY" : "SELL") + " lama SL " + f_price(planSL) + " TP " + f_price(planTP) + ", bukan aktif" : planDir != 0 and boDir != 0 ? " | Rencana penuh SL " + f_price(planSL) + " TP " + f_price(planTP) + " tetap" : ""))
-    f_row(12, "Kap/Euforia", "BUY " + str.tostring(kapBuy) + "/5" + (kapBuy >= 4 ? " MUNCUL" : "") + " | SELL " + str.tostring(kapSell) + "/5" + (kapSell >= 4 ? " MUNCUL" : "") + " | " + lastSignalText + (lastSignalBar > 0 ? " (" + str.tostring(bar_index - lastSignalBar) + " bar)" : ""), kapBuy >= 4 ? color.lime : kapSell >= 4 ? color.red : color.yellow, kapBuy >= 4 ? "Penjual habis, siap beli" : kapSell >= 4 ? "Pembeli habis, siap jual" : nearBottom ? "Dekat bottom, belum berbalik" : nearTop ? "Dekat puncak, belum berbalik" : "Belum 4/5; terakhir=riwayat")
+    f_row(9, "Risiko", planTxt, consecSl >= 2 ? color.red : rpDir == 1 ? color.lime : rpDir == -1 ? color.red : color.yellow, killTxt + (planConflict ? " | Riwayat: rencana " + (planDir == 1 ? "BUY" : "SELL") + " lama SL " + f_price(planSL) + " TP " + f_price(planTP) + ", bukan aktif" : planDir != 0 and boDir != 0 ? " | Rencana penuh SL " + f_price(planSL) + " TP " + f_price(planTP) + " tetap" : ""))
+    f_row(10, "Kap/Euforia", "BUY " + str.tostring(kapBuy) + "/5" + (kapBuy >= 4 ? " MUNCUL" : "") + " | SELL " + str.tostring(kapSell) + "/5" + (kapSell >= 4 ? " MUNCUL" : "") + " | " + lastSignalText + (lastSignalBar > 0 ? " (" + str.tostring(bar_index - lastSignalBar) + " bar)" : ""), kapBuy >= 4 ? color.lime : kapSell >= 4 ? color.red : color.yellow, kapBuy >= 4 ? "Penjual habis, siap beli" : kapSell >= 4 ? "Pembeli habis, siap jual" : nearBottom ? "Dekat bottom, belum berbalik" : nearTop ? "Dekat puncak, belum berbalik" : "Belum 4/5; terakhir=riwayat")
     vsrTxt = showVolSR and not na(vsrPOC) ? "POC " + f_price(vsrPOC) + " | S " + (na(vsrSup) ? "—" : f_price(vsrSup)) + " | R " + (na(vsrRes) ? "—" : f_price(vsrRes)) : "Mati (grup 9)"
     vsrNote = showVolSR and not na(vsrPOC) ? (close > vsrVAH ? "Di atas area nilai" : close < vsrVAL ? "Di bawah area nilai" : "Area nilai " + f_price(vsrVAL) + "–" + f_price(vsrVAH)) : "Zona volume S/R"
     if inBoDash
-        f_row(13, "Status", boStatusTxt, boStatusCol, boStatusNote + " | " + vsrTxt)
+        f_row(11, "Status", boStatusTxt, boStatusCol, boStatusNote + " | " + vsrTxt)
     else
-        f_row(13, "Zona vol S/R", vsrTxt, showVolSR and not na(vsrVAH) and close > vsrVAH ? color.lime : showVolSR and not na(vsrVAL) and close < vsrVAL ? color.red : color.yellow, vsrNote)
+        f_row(11, "Zona vol S/R", vsrTxt, showVolSR and not na(vsrVAH) and close > vsrVAH ? color.lime : showVolSR and not na(vsrVAL) and close < vsrVAL ? color.red : color.yellow, vsrNote)
     nextSessTxt = nextSessMins >= 60 ? "±" + str.tostring(math.floor(nextSessMins / 60)) + "j" + str.tostring(nextSessMins % 60) + "m" : "±" + str.tostring(nextSessMins) + "m"
     sessPrefix = nowNewYork ? "NY" : nowLondon ? "London" : nowAsia ? "Asia" : "Harga"
     asiaTxt = na(asiaHiUse) or na(asiaLoUse) ? "Asia: belum ada" : "Asia " + f_price(asiaLoUse) + "–" + f_price(asiaHiUse) + " " + (sweptLoUse and close > asiaLoUse ? "sweep bawah, waspada pantul" : sweptHiUse and close < asiaHiUse ? "sweep atas, waspada turun" : close > asiaHiUse ? sessPrefix + " di atas, bias naik" : close < asiaLoUse ? sessPrefix + " di bawah, bias turun" : "dalam range, belum arah")
-    f_row(14, "Sesi/Asia", curSessTxt + " " + str.format_time(timenow, "HH:mm", "Asia/Jakarta") + " WIB, " + nextSessName + " " + nextSessTxt + " | " + asiaTxt, na(asiaHiUse) ? color.white : sweptLoUse and close > asiaLoUse ? color.lime : sweptHiUse and close < asiaHiUse ? color.red : close > asiaHiUse ? color.lime : close < asiaLoUse ? color.red : color.yellow, nowLondon and nowNewYork ? "Overlap ramai" : "Konteks, bukan sinyal")
     msLeft = math.max(time_close - timenow, 0)
     leftTxt = msLeft >= 86400000 ? str.tostring(msLeft / 86400000, "#.0") + " hari" : msLeft >= 3600000 ? str.tostring(msLeft / 3600000, "#.0") + " jam" : str.tostring(math.floor(msLeft / 60000)) + " mnt " + str.tostring(math.floor(msLeft % 60000 / 1000)) + " dtk"
-    f_row(15, "Update", str.format_time(timenow, "HH:mm:ss", "Asia/Jakarta") + " WIB, tutup " + leftTxt, color.white, "Paper, bukan order")
+    f_row(12, "Sesi/Asia/Update", curSessTxt + " " + str.format_time(timenow, "HH:mm", "Asia/Jakarta") + " WIB, " + nextSessName + " " + nextSessTxt + " | " + asiaTxt + " | Update " + str.format_time(timenow, "HH:mm:ss", "Asia/Jakarta") + " WIB, tutup " + leftTxt, na(asiaHiUse) ? color.white : sweptLoUse and close > asiaLoUse ? color.lime : sweptHiUse and close < asiaHiUse ? color.red : close > asiaHiUse ? color.lime : close < asiaLoUse ? color.red : color.yellow, (nowLondon and nowNewYork ? "Overlap ramai" : "Konteks, bukan sinyal") + " | Paper, bukan order")
     linSlopePct = close > 0 ? linSlope / close * 100 : 0.0
     linDirTxt = math.abs(linSlope) < atrVal * 0.02 ? "Datar" : linSlope > 0 ? "Naik" : "Turun"
     linDistPct = not na(linEnd) and linEnd > 0 ? (close - linEnd) / linEnd * 100 : 0.0
     linTxt = not inLin ? "Mati (grup 12)" : linDirTxt + " " + (linSlopePct >= 0 ? "+" : "") + str.tostring(linSlopePct, "#.000") + "%/bar " + str.tostring(linLen) + " bar | harga " + (close >= nz(linEnd, close) ? "di atas" : "di bawah") + " garis " + (linDistPct >= 0 ? "+" : "") + str.tostring(linDistPct, "#.0") + "% | R² " + str.tostring(linR2, "#.00")
     linNoteTxt = not inLin ? "Konteks, bukan pemicu" : linR2 < 0.30 ? "fit lemah, jangan baca tren" : "Konteks, bukan pemicu entry"
-    f_row(16, "Tren Linear", linTxt, not inLin ? color.white : linDirTxt == "Naik" ? color.lime : linDirTxt == "Turun" ? color.red : color.yellow, linNoteTxt)
+    f_row(13, "Tren Linear", linTxt, not inLin ? color.white : linDirTxt == "Naik" ? color.lime : linDirTxt == "Turun" ? color.red : color.yellow, linNoteTxt)
