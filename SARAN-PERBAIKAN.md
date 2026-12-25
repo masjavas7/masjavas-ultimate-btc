@@ -1,9 +1,33 @@
 # SARAN PERBAIKAN — MASJAVAS ULTIMATE BTC
 
-Dokumen ini mencatat temuan perbaikan v66 (25 Des 2026), apa yang sudah
-dikerjakan dan terbukti di chart owner, ide berikutnya yang **belum**
-dikerjakan, dan hal yang jujur **belum terbukti**. Baca
-`skills/day-trader/SKILL.md` dulu, lalu README, baru dokumen ini.
+Dokumen ini mencatat temuan perbaikan v67 dan v66 (25 Des 2026), apa
+yang sudah dikerjakan dan terbukti di chart owner, ide berikutnya
+yang **belum** dikerjakan, dan hal yang jujur **belum terbukti**.
+Baca `skills/day-trader/SKILL.md` dulu, lalu README, baru dokumen ini.
+
+## v67 selesai (25 Des 2026) — display saja
+
+Verdict owner atas v66: tren linear tidak tampak, tabel 3 kolom
+Kiri Bawah menutupi candle, terlalu ramai. Sudah diperbaiki tanpa
+mengubah logika sinyal/skor/gerbang/tangga entry:
+
+- Tabel 2 kolom (nama + nilai ringkas 2 baris), default Kanan Atas
+  memanjang vertikal ke bawah, ukuran Kecil; Lengkap tetap 14
+  baris, Ringkas 6 baris inti (ARAH, KEPUTUSAN, Kekuatan/Skor,
+  Syarat, Risiko, Tren Linear), Sembunyi tetap ada.
+- Panel volume default Kiri Bawah / Kecil, tidak bentrok tabel.
+- Garis linear fuchsia linewidth 3 + label ujung
+  `LINEAR NAIK/DATAR/TURUN ±x.xxx%/bar`.
+- Label Qty/Risiko chart duplikat dihapus, label VOL spike
+  diperkecil.
+- Bukti: editor TradingView versi 127 tersimpan 13:18 WIB,
+  instance Lengkap/Kanan Atas/Kecil + volume Kiri Bawah/Kecil;
+  snapshot 1D tabel ±28% lebar kanan, candle bebas kiri-tengah,
+  label `LINEAR TURUN -1.307%/bar` tampak.
+
+Sisa sesudah v67: verdict visual owner, backtest tangga entry,
+paper record, alert Basic limit 0, Rainbow belum dipasang
+(detail di bawah).
 
 ## Temuan v66 poin 1–10
 
@@ -71,6 +95,9 @@ dikerjakan, dan hal yang jujur **belum terbukti**. Baca
 - **Paper record belum berjalan.** Belum ada jurnal paper yang
   mencatat tiap tahap (masuk, gagal, target, hasil) dalam jumlah
   cukup untuk menilai. `JURNAL-PAPER-TRADING.md` masih awal.
+- **Rainbow belum dipasang.** Konteks pita Rainbow daily/weekly
+  dilewati sejak v66 (keterangan ARAH penuh) dan belum ditambah
+  di v67.
 - **Alert aktif butuh plan berbayar.** Akun Basic alert aktif 0;
   kondisi alert di script ada, tetapi tidak bisa diaktifkan di plan
   ini. Jangan menjanjikan notifikasi.
@@ -79,10 +106,12 @@ dikerjakan, dan hal yang jujur **belum terbukti**. Baca
   batas belum terlihat di snapshot verifikasi karena kondisi live
   belum memicunya. Logikanya terpasang dan compile bersih, tetapi
   bukti visualnya belum ada.
-- **Dashboard kiri bawah sebagian tertutup candle lama** di beberapa
-  timeframe (urutan gambar TradingView), walau Fase 4 memadatkan
-  17 → 14 baris dan baris bawah kini bersih. Baris penting terbaca,
-  tetapi keterangan kolom kanan kadang terpotong candle.
+- **Verdict visual owner atas v67 belum tercatat.** Snapshot 1D
+  membuktikan tabel kanan ±28% dan candle bebas kiri-tengah,
+  tetapi owner belum memberi verdict, dan sweep semua timeframe
+  (5m/15m/30m/1h/4h/1D/1W) khusus v67 belum terbukti di dokumen
+  ini. Keluhan lama dashboard kiri bawah tertutup candle dijawab
+  v67 dengan tabel 2 kolom Kanan Atas.
 - **Peringatan `STOP: 2 SL beruntun!`** masih tampil sebagai
   keterangan Risiko di 4h/1W walau cooldown arah terkait tidak
   aktif. Itu peringatan kill-switch lama, bukan gerbang yang
@@ -103,8 +132,9 @@ dikerjakan, dan hal yang jujur **belum terbukti**. Baca
    dengan keputusan `RENCANA`.
 5. Uji cabang langka dengan bar replay: TUNGGU REM/GERBANG, tahap
    2/3–3/3, BATAL lewat batas, cross oversold WT.
-6. Kurangi tertutupnya dashboard oleh candle (posisi/ukuran atau
-   urutan gambar) tanpa mengorbankan setting owner.
+6. ~~Kurangi tertutupnya dashboard oleh candle~~ — selesai di v67
+   (tabel 2 kolom Kanan Atas). Berikutnya: verdict visual owner +
+   sweep 7 timeframe v67.
 
 ## Aturan yang tidak boleh dilonggarkan diam-diam
 
