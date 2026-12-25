@@ -19,8 +19,16 @@ dikerjakan, dan hal yang jujur **belum terbukti**. Baca
    saat vonis naik; label TP/SL kena menumpuk. Sudah diperbaiki:
    sinyal terakhir per arah dalam 12 bar, sinyal berlawanan lebih tua
    dari vonis aktif disembunyikan, label TP/SL terkelola tunggal.
-4. **Poin 4 plan belum dikerjakan.** Fase 4 hanya bila ada persetujuan
-   owner. Jangan diklaim selesai.
+4. **Dashboard terlalu tinggi (poin 4 plan).** Sudah diperbaiki di
+   Fase 4 (opsi A, persetujuan owner 25 Des 2026): Skor digabung ke
+   `Kekuatan/Skor`, VWAP ke `Level/VWAP`, Update ke
+   `Sesi/Asia/Update`, semua info lama tetap tampil. Lengkap
+   17 → **14 baris** (Fase 3 menambah Tren Linear, jadi target
+   padat yang jujur 14, bukan 13), Ringkas tetap 6 baris. Editor
+   v122 compile bersih; snapshot 7 timeframe dibaca sendiri, baris
+   bawah bersih, candle lama masih menimpa sebagian tengah
+   dashboard di beberapa timeframe tetapi lebih sedikit daripada
+   17 baris. Logika sinyal/skor/gerbang/tangga/linear tidak berubah.
 5. **Risiko berlawanan arah keputusan.** Harian keputusan BUY tetapi
    baris Risiko menampilkan rencana SELL lama sebagai aktif. Sudah
    diperbaiki: rencana sinkron keputusan, rencana lama jadi riwayat.
@@ -72,7 +80,8 @@ dikerjakan, dan hal yang jujur **belum terbukti**. Baca
   belum memicunya. Logikanya terpasang dan compile bersih, tetapi
   bukti visualnya belum ada.
 - **Dashboard kiri bawah sebagian tertutup candle lama** di beberapa
-  timeframe (urutan gambar TradingView). Baris penting terbaca,
+  timeframe (urutan gambar TradingView), walau Fase 4 memadatkan
+  17 → 14 baris dan baris bawah kini bersih. Baris penting terbaca,
   tetapi keterangan kolom kanan kadang terpotong candle.
 - **Peringatan `STOP: 2 SL beruntun!`** masih tampil sebagai
   keterangan Risiko di 4h/1W walau cooldown arah terkait tidak
@@ -92,10 +101,9 @@ dikerjakan, dan hal yang jujur **belum terbukti**. Baca
    diringkas; jangan menambah baris tanpa mengorbankan keterbacaan.
 4. Perjelas bunyi kill-switch vs cooldown agar tidak bertentangan
    dengan keputusan `RENCANA`.
-5. Fase 4 poin 4 plan v66, hanya sesudah owner menyetujui isinya.
-6. Uji cabang langka dengan bar replay: TUNGGU REM/GERBANG, tahap
+5. Uji cabang langka dengan bar replay: TUNGGU REM/GERBANG, tahap
    2/3–3/3, BATAL lewat batas, cross oversold WT.
-7. Kurangi tertutupnya dashboard oleh candle (posisi/ukuran atau
+6. Kurangi tertutupnya dashboard oleh candle (posisi/ukuran atau
    urutan gambar) tanpa mengorbankan setting owner.
 
 ## Aturan yang tidak boleh dilonggarkan diam-diam
