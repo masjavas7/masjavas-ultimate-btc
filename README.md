@@ -1,5 +1,103 @@
 # MASJAVAS ULTIMATE BTC — All-in-One
 
+## Urutan wajib untuk agent (baca sebelum memasang apa pun)
+
+1. `git clone https://github.com/masjavas7/masjavas-ultimate-btc.git`
+2. Baca dan pelajari `skills/day-trader/SKILL.md` **dulu** — itu skill
+   trading yang menjadi dasar aturan indikator ini (paper-only, risiko
+   maks 2% modal per sinyal, satu vonis tegas, tabel keputusan sinkron).
+3. Baca README indikator ini sampai selesai.
+4. Baru pasang/terapkan script ke TradingView (langkah persis di bawah).
+
+Jangan membalik urutan ini. Indikator tanpa skill-nya mudah disalahbaca
+sebagai perintah order; indikator ini alat keputusan **paper**, bukan
+order otomatis dan bukan jaminan profit.
+
+## Pembaruan v66 (25 Des 2026) — tangga entry, Tren Linear, satu vonis sinkron
+
+Keluhan owner yang memicu v66: berhari-hari dashboard hanya menyuruh
+menunggu konfirmasi (48,2 lalu 49,4) tanpa keputusan masuk. v66
+menjawab "masuk kapan, berapa, batal di mana" setiap saat, **tanpa
+melonggarkan gerbang sinyal/skor/rem**: BUY/SELL penuh tetap syarat
+lama (skor, ADX, cooldown, filter chop volume).
+
+1. **Penghambat disebut persis.** Retest bertahan tapi tertahan kini
+   berbunyi `TUNGGU VOLUME BUY/SELL` (volume jalan vs ambang chop),
+   `TUNGGU REM BUY/SELL` (cooldown), atau `TUNGGU GERBANG BUY/SELL`
+   (skor/ADX sekarang vs syarat) — bukan `TUNGGU RETEST` generik.
+2. **Kelas tembus lemah tidak naik oleh retest.** `Naik/Turun tembus
+   lemah` tetap lemah; vonis retest kuning bila lemah, hijau/merah
+   hanya tembus penuh. Status menulis `vol tembus #.00x penuh/lemah`.
+3. **Label tidak bertumpuk/bertentangan.** Sinyal chart hanya yang
+   terakhir per arah dalam 12 bar; sinyal berlawanan yang lebih tua
+   dari vonis breakout aktif disembunyikan. Label TAKE PROFIT/STOP
+   LOSS KENA terkelola tunggal dan digeser menjauhi vonis.
+4. **Fase 4 (poin 4 plan) belum dikerjakan** — menunggu persetujuan
+   owner; lihat `SARAN-PERBAIKAN.md`.
+5. **Baris Risiko sinkron arah keputusan.** Rencana lama berlawanan
+   arah ditampilkan sebagai riwayat, bukan rencana aktif.
+6. **ARAH terpisah LOKASI.** Baris 0 `ARAH · TF` hanya arah (+ retest
+   bertahan); zona pindah ke keterangan `LOKASI murah/mahal/tengah:`.
+7. **WaveTrend bernilai + zona.** Momentum menulis mis. `WT -11▲
+   pulih`, `WT 54▲ jenuh`; zona oversold/pulih/naik/jenuh dengan
+   keterangan `Cross oversold kuat; jenuh jangan kejar`.
+8. **Dekat bottom/puncak, belum berbalik.** Bila DISCOUNT + RSI ≤35 +
+   kapitulasi <4/5: `Dekat bottom, belum berbalik`, dan Syarat
+   menyebut konfirmasi persis (`Bottom sah bila tutup >55,130 atau
+   kap ≥4/5 + WT▲` pada contoh mingguan 25 Des 2026). Cermin untuk
+   puncak. Tidak ada kata "pasti naik".
+9. **Tangga entry bertahap.** Tahap 1/3 saat tembus + retest bertahan
+   (walau volume lemah, risiko sepertiga), tambah 2/3 saat volume
+   tutup ≥1,0× atau tembok berikut tembus tutup, 3/3 saat reclaim
+   timeframe besar. Tiap tahap: entry/acuan, gagal (tutup kembali
+   melewati level), target tembok berikut, Qty tahap, risiko tahap,
+   umur/batas N candle (intraday 12, 4h 6, harian 5, mingguan 4).
+   Lewat batas keputusan berubah eksplisit (`BATAL 1/3`, `TAHAN
+   1/3` jangan tambah) — tidak ada menunggu tanpa akhir dan tidak
+   ada `TUNGGU` polos tanpa tahap/pemicu/batas.
+10. **Tren Linear (regresi, konteks saja).** Baris dashboard baru
+    `Tren Linear`: kemiringan %/bar + `Naik/Datar/Turun` (ambang
+    datar relatif ATR) + posisi harga di atas/bawah garis + jarak %
+    + kekuatan fit R². R² < 0,30 wajib berbunyi `fit lemah, jangan
+    baca tren`. Panjang regresi default 50 bar, bisa diatur/dimatikan
+    di grup setting `12. Tren Linear`; garis aqua tipis di chart bisa
+    dimatikan. Bukan pemicu entry. Konteks Rainbow daily/weekly
+    **dilewati** di v66 karena keterangan ARAH sudah penuh — dicatat
+    jujur di `SARAN-PERBAIKAN.md`, bukan diklaim terpasang.
+
+Dashboard Lengkap kini 17 baris. `calc_bars_count=1200` tetap.
+Verifikasi 25 Des 2026: snapshot 5m/15m/30m/1h/4h/1D/1W dibaca
+sendiri tiap fase (editor v109 Fase 1, v114 Fase 1b, v117 Fase 2,
+v120 Fase 3), setting Lengkap / Kiri Bawah / Kecil + panel volume
+Kanan Atas / Sedang utuh, satu instance, layout tersimpan di 1h.
+
+## Cara pasang ke Pine Editor TradingView (langkah persis untuk agent)
+
+1. Buka chart TradingView yang sudah login (mis. `BINANCE:BTCUSDT`)
+   di browser/profil yang memang dipakai owner. Jangan membuka
+   browser/profil lain tanpa izin.
+2. Buka **Pine Editor** (panel bawah chart / tombol Pine Editor kanan).
+3. Hapus isi editor, tempel **seluruh** isi `MASJAVAS-ULTIMATE-BTC.pine`
+   apa adanya. Jangan memotong, jangan mengubah logika saat memasang.
+4. Klik **Save**, beri nama persis `MASJAVAS ULTIMATE BTC`.
+5. Klik **Add to chart**. Pastikan tepat **1 instance** MASJAVAS di
+   chart: hapus instance lama/duplikat dulu bila tombol Add ditolak
+   batas indikator plan (Basic maks 2 indikator total). Indikator
+   terpisah lain milik owner jangan dihapus tanpa izin.
+6. Atur setting instance: Mode tabel **Lengkap**, Posisi tabel
+   **Kiri Bawah**, Ukuran tabel **Kecil**, Posisi panel volume
+   **Kanan Atas**, Ukuran panel volume **Sedang**. Tren Linear grup 12
+   default tampil, panjang 50 bar, garis tampil.
+7. Verifikasi lewat snapshot PNG TradingView (Take a snapshot →
+   Download image) dan baca sendiri: dashboard terbaca, tidak ada
+   error, baris KEPUTUSAN/ARAH/Risiko/Tren Linear masuk akal.
+8. Sweep timeframe **5m/15m/30m/1h/4h/1D/1W**, snapshot tiap
+   timeframe, pastikan tidak ada error dan tidak ada `TUNGGU` polos.
+9. Kembalikan chart ke **1h** dan simpan layout (`All changes saved`).
+10. Jangan memakai `javascript:` probe. Akun Basic: 1 slot script
+    tersimpan dan alert aktif 0 — jangan menjanjikan alert aktif,
+    jangan upgrade plan tanpa persetujuan owner.
+
 ## Pembaruan v65 (24 Des 2026) — label sesi benar jam, Risiko sinkron keputusan
 
 Backup sumber v64: `MASJAVAS-ULTIMATE-BTC-INDICATOR-compact-v64-backup.pine`
