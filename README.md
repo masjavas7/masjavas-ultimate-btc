@@ -32,8 +32,20 @@ lama (skor, ADX, cooldown, filter chop volume).
    terakhir per arah dalam 12 bar; sinyal berlawanan yang lebih tua
    dari vonis breakout aktif disembunyikan. Label TAKE PROFIT/STOP
    LOSS KENA terkelola tunggal dan digeser menjauhi vonis.
-4. **Fase 4 (poin 4 plan) belum dikerjakan** — menunggu persetujuan
-   owner; lihat `SARAN-PERBAIKAN.md`.
+4. **Dashboard padat (Fase 4, poin 4 plan opsi A) selesai.** Skor
+   digabung ke baris `Kekuatan/Skor`, VWAP ke `Level/VWAP`, dan
+   Update ke `Sesi/Asia/Update` — semua nilai dan keterangan lama
+   tetap tampil, tidak ada info yang dihilangkan. Hitungan jujur:
+   Fase 3 menambah baris Tren Linear sehingga Lengkap 17 baris;
+   sesudah penggabungan tiga baris menjadi **14 baris** (bukan 13).
+   Ringkas tetap **6 baris** (ARAH, KEPUTUSAN, Kekuatan/Skor,
+   Level/VWAP, Syarat, Tren/MTF). Logika sinyal/skor/gerbang/
+   tangga/Tren Linear tidak berubah. Editor v122, compile bersih,
+   snapshot 5m/15m/30m/1h/4h/1D/1W dibaca sendiri 25 Des 2026:
+   14 baris terbaca tiap timeframe, baris bawah bersih; candle lama
+   masih bisa menimpa sebagian tengah dashboard kiri bawah di
+   beberapa timeframe (urutan gambar TradingView), tetapi area
+   tertutup lebih kecil daripada 17 baris.
 5. **Baris Risiko sinkron arah keputusan.** Rencana lama berlawanan
    arah ditampilkan sebagai riwayat, bukan rencana aktif.
 6. **ARAH terpisah LOKASI.** Baris 0 `ARAH · TF` hanya arah (+ retest
@@ -65,11 +77,13 @@ lama (skor, ADX, cooldown, filter chop volume).
     **dilewati** di v66 karena keterangan ARAH sudah penuh — dicatat
     jujur di `SARAN-PERBAIKAN.md`, bukan diklaim terpasang.
 
-Dashboard Lengkap kini 17 baris. `calc_bars_count=1200` tetap.
+Dashboard Lengkap kini 14 baris, Ringkas 6 baris.
+`calc_bars_count=1200` tetap.
 Verifikasi 25 Des 2026: snapshot 5m/15m/30m/1h/4h/1D/1W dibaca
 sendiri tiap fase (editor v109 Fase 1, v114 Fase 1b, v117 Fase 2,
-v120 Fase 3), setting Lengkap / Kiri Bawah / Kecil + panel volume
-Kanan Atas / Sedang utuh, satu instance, layout tersimpan di 1h.
+v120 Fase 3, v122 Fase 4), setting Lengkap / Kiri Bawah / Kecil +
+panel volume Kanan Atas / Sedang utuh, satu instance, layout
+tersimpan di 1h (`All changes saved`).
 
 ## Cara pasang ke Pine Editor TradingView (langkah persis untuk agent)
 
