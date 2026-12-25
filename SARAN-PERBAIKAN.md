@@ -1,0 +1,107 @@
+# SARAN PERBAIKAN — MASJAVAS ULTIMATE BTC
+
+Dokumen ini mencatat temuan perbaikan v66 (25 Des 2026), apa yang sudah
+dikerjakan dan terbukti di chart owner, ide berikutnya yang **belum**
+dikerjakan, dan hal yang jujur **belum terbukti**. Baca
+`skills/day-trader/SKILL.md` dulu, lalu README, baru dokumen ini.
+
+## Temuan v66 poin 1–10
+
+1. **Penghambat tidak disebut.** Sesudah retest bertahan dashboard
+   tetap `TUNGGU RETEST` walau yang menahan sebenarnya volume chop,
+   cooldown, atau skor/ADX. Sudah diperbaiki: `TUNGGU VOLUME/REM/
+   GERBANG BUY/SELL` + angka sekarang vs syarat.
+2. **Kelas tembus lemah naik oleh retest.** Tembus volume lemah
+   (mis. 1h `vol tembus .76x`) tampil seperti tembus penuh sesudah
+   retest. Sudah diperbaiki: kelas lemah tetap lemah, vonis kuning,
+   status menulis `penuh/lemah`.
+3. **Label bertumpuk dan bertentangan.** SIAP SELL lama bisa tampil
+   saat vonis naik; label TP/SL kena menumpuk. Sudah diperbaiki:
+   sinyal terakhir per arah dalam 12 bar, sinyal berlawanan lebih tua
+   dari vonis aktif disembunyikan, label TP/SL terkelola tunggal.
+4. **Poin 4 plan belum dikerjakan.** Fase 4 hanya bila ada persetujuan
+   owner. Jangan diklaim selesai.
+5. **Risiko berlawanan arah keputusan.** Harian keputusan BUY tetapi
+   baris Risiko menampilkan rencana SELL lama sebagai aktif. Sudah
+   diperbaiki: rencana sinkron keputusan, rencana lama jadi riwayat.
+6. **ARAH campur LOKASI.** `Naik, zona mahal` mencampur arah dan
+   lokasi dalam satu nilai. Sudah diperbaiki: baris `ARAH · TF`
+   hanya arah, zona di keterangan `LOKASI ...`.
+7. **WaveTrend hanya panah.** `WT▲/▼` tanpa nilai/zona tidak bisa
+   dibaca dekat bottom/puncak. Sudah diperbaiki: nilai + zona
+   oversold/pulih/naik/jenuh, mis. harian `WT -11▲ pulih`, 1h
+   `WT 54▲ jenuh`, mingguan `WT -40▼ pulih` (25 Des 2026).
+8. **Dekat bottom tidak disebut.** Mingguan DISCOUNT + RSI 32 +
+   kapitulasi 2/5 hanya terbaca "zona murah". Sudah diperbaiki:
+   `Dekat bottom, belum berbalik` + syarat sah persis (`Bottom sah
+   bila tutup >55,130 atau kap ≥4/5 + WT▲`). Cermin dekat puncak
+   terbukti di 1h/4h (`Puncak sah bila tutup <49,130 ...`).
+9. **Menunggu tanpa keputusan (keluhan inti owner).** Berhari-hari
+   "menunggu konfirmasi" dari 48,2 ke 49,4. Sudah diperbaiki dengan
+   tangga entry bertahap 1/3–2/3–3/3: tiap tahap entry/acuan, gagal,
+   target, Qty/risiko tahap, umur/batas N candle, dan keputusan
+   berubah eksplisit lewat batas (`BATAL`/`TAHAN`). Gerbang sinyal
+   penuh tidak dilonggarkan.
+10. **Tidak ada indikator linear arah tren.** Sudah ditambah regresi
+    linear default 50 bar: slope %/bar, Naik/Datar/Turun, posisi
+    harga vs garis + jarak %, R², dan peringatan `fit lemah, jangan
+    baca tren` bila R² < 0,30. Contoh 25 Des 2026: 15m `Datar
+    +.002%/bar ... R² .00 | fit lemah`; harian `Turun -1.313%/bar
+    ... harga di atas garis +21.7% | R² .86` (linear turun walau
+    arah tembus lemah naik — beda arah disebut apa adanya);
+    mingguan `Turun -.460%/bar ... R² .10 | fit lemah`.
+    **Rainbow dilewati**: konteks pita Rainbow daily/weekly tidak
+    muat digabung keterangan ARAH tanpa memotong teks, jadi tidak
+    dipasang di v66. Ini keputusan sadar, bukan kelupaan.
+
+## Yang belum terbukti (jujur)
+
+- **Backtest tangga entry belum ada.** Tahap 1/3–3/3 baru terbukti
+  tampil benar di snapshot 7 timeframe; belum ada uji historis
+  apakah tangga ini memperbaiki hasil dibanding menunggu sinyal
+  penuh. Strategi pendamping lama belum memuat tangga entry.
+- **Paper record belum berjalan.** Belum ada jurnal paper yang
+  mencatat tiap tahap (masuk, gagal, target, hasil) dalam jumlah
+  cukup untuk menilai. `JURNAL-PAPER-TRADING.md` masih awal.
+- **Alert aktif butuh plan berbayar.** Akun Basic alert aktif 0;
+  kondisi alert di script ada, tetapi tidak bisa diaktifkan di plan
+  ini. Jangan menjanjikan notifikasi.
+- **Cabang yang belum muncul live.** `TUNGGU REM`/`TUNGGU GERBANG`
+  sebagai label keputusan, tahap 2/3 dan 3/3, serta `BATAL` lewat
+  batas belum terlihat di snapshot verifikasi karena kondisi live
+  belum memicunya. Logikanya terpasang dan compile bersih, tetapi
+  bukti visualnya belum ada.
+- **Dashboard kiri bawah sebagian tertutup candle lama** di beberapa
+  timeframe (urutan gambar TradingView). Baris penting terbaca,
+  tetapi keterangan kolom kanan kadang terpotong candle.
+- **Peringatan `STOP: 2 SL beruntun!`** masih tampil sebagai
+  keterangan Risiko di 4h/1W walau cooldown arah terkait tidak
+  aktif. Itu peringatan kill-switch lama, bukan gerbang yang
+  dilanggar — tetapi bunyinya bisa membingungkan dan layak
+  diperjelas di versi berikut.
+
+## Ide berikutnya (belum dikerjakan, perlu persetujuan owner)
+
+1. Backtest tangga entry di strategi pendamping: bandingkan masuk
+   bertahap vs sinyal penuh saja, termasuk biaya dan slippage,
+   per timeframe. Hasil apa adanya, termasuk bila lebih buruk.
+2. Jurnal paper otomatis/manual per tahap: catat tahap, harga,
+   gagal/target, umur, hasil R — minimal 30 kejadian sebelum
+   menyimpulkan apa pun.
+3. Konteks Rainbow daily/weekly satu baris bila dashboard
+   diringkas; jangan menambah baris tanpa mengorbankan keterbacaan.
+4. Perjelas bunyi kill-switch vs cooldown agar tidak bertentangan
+   dengan keputusan `RENCANA`.
+5. Fase 4 poin 4 plan v66, hanya sesudah owner menyetujui isinya.
+6. Uji cabang langka dengan bar replay: TUNGGU REM/GERBANG, tahap
+   2/3–3/3, BATAL lewat batas, cross oversold WT.
+7. Kurangi tertutupnya dashboard oleh candle (posisi/ukuran atau
+   urutan gambar) tanpa mengorbankan setting owner.
+
+## Aturan yang tidak boleh dilonggarkan diam-diam
+
+- Paper-only; indikator bukan perintah order.
+- Risiko maks 2% modal per sinyal penuh; tahap = sepertiga risiko.
+- Satu vonis tegas; semua baris sinkron arah keputusan.
+- Gerbang skor/ADX/cooldown/chop untuk sinyal penuh tetap.
+- `calc_bars_count=1200`, satu instance, setting owner utuh.
