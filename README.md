@@ -13,6 +13,35 @@ Jangan membalik urutan ini. Indikator tanpa skill-nya mudah disalahbaca
 sebagai perintah order; indikator ini alat keputusan **paper**, bukan
 order otomatis dan bukan jaminan profit.
 
+## Pembaruan v67 (25 Des 2026) — tabel 2 kolom kanan, garis linear tampak
+
+Verdict owner atas v66: tren linear tidak tampak, tabel 3 kolom
+Kiri Bawah menutupi candle, chart terlalu ramai. v67 **display
+saja** — logika sinyal/skor/gerbang/tangga entry **tidak diubah**:
+
+1. **Tabel dashboard 2 kolom** (nama + nilai), posisi default
+   **Kanan Atas** memanjang vertikal ke bawah, ukuran default
+   **Kecil**. Semua **14 baris** informasi tetap ada di mode
+   Lengkap; keterangan panjang dipangkas jadi nilai ringkas
+   2 baris (Syarat/Risiko/KEPUTUSAN/Level/Status/Sesi/Tren Linear
+   dibungkus baris baru). Candle bebas di kiri-tengah.
+2. **Mode Ringkas 6 baris inti** tetap tersedia, kini: ARAH,
+   KEPUTUSAN, Kekuatan/Skor, Syarat, Risiko, Tren Linear.
+   Mode **Sembunyi** tetap ada.
+3. **Panel volume** default pindah **Kiri Bawah**, ukuran
+   **Kecil** — tidak bentrok dengan tabel kanan.
+4. **Garis linear regresi** kini **fuchsia linewidth 3** (dari
+   aqua 1px) + label ujung `LINEAR NAIK/DATAR/TURUN ±x.xxx%/bar`.
+5. Label Qty/Risiko chart yang duplikat dihapus; label VOL spike
+   diperkecil.
+
+Editor TradingView versi 127 tersimpan 25 Des 2026 13:18 WIB,
+instance Lengkap / Kanan Atas / Kecil + panel volume Kiri Bawah /
+Kecil. Snapshot 1D terbukti: tabel ±28% lebar kanan, candle bebas
+kiri-tengah, label `LINEAR TURUN -1.307%/bar` tampak. Verdict
+visual owner atas v67 dan sweep semua timeframe v67 belum
+tercatat — lihat `SARAN-PERBAIKAN.md`.
+
 ## Pembaruan v66 (25 Des 2026) — tangga entry, Tren Linear, satu vonis sinkron
 
 Keluhan owner yang memicu v66: berhari-hari dashboard hanya menyuruh
@@ -98,10 +127,10 @@ tersimpan di 1h (`All changes saved`).
    chart: hapus instance lama/duplikat dulu bila tombol Add ditolak
    batas indikator plan (Basic maks 2 indikator total). Indikator
    terpisah lain milik owner jangan dihapus tanpa izin.
-6. Atur setting instance: Mode tabel **Lengkap**, Posisi tabel
-   **Kiri Bawah**, Ukuran tabel **Kecil**, Posisi panel volume
-   **Kanan Atas**, Ukuran panel volume **Sedang**. Tren Linear grup 12
-   default tampil, panjang 50 bar, garis tampil.
+6. Atur setting instance (default v67): Mode tabel **Lengkap**,
+   Posisi tabel **Kanan Atas**, Ukuran tabel **Kecil**, Posisi panel
+   volume **Kiri Bawah**, Ukuran panel volume **Kecil**. Tren Linear
+   grup 12 default tampil, panjang 50 bar, garis fuchsia tampil.
 7. Verifikasi lewat snapshot PNG TradingView (Take a snapshot →
    Download image) dan baca sendiri: dashboard terbaca, tidak ada
    error, baris KEPUTUSAN/ARAH/Risiko/Tren Linear masuk akal.
@@ -600,7 +629,7 @@ Kiri Bawah Sedang), chart mingguan, layout tersimpan (`All changes saved`).
 
 Indikator keputusan Bitcoin Pine Script v6 untuk TradingView. Satu paket:
 tren, struktur, Pivot otomatis mengikuti timeframe, volume + rata-rata 20,
-VWAP, multi-timeframe, skor ternormalisasi, dashboard 3 kolom berketerangan,
+VWAP, multi-timeframe, skor ternormalisasi, dashboard 2 kolom (nama + nilai ringkas),
 keputusan bertingkat WATCH / SIAP / BUY / SELL, kapitulasi/euforia, dan
 rencana entry / STOP LOSS / TAKE PROFIT + ukuran posisi.
 
@@ -609,7 +638,10 @@ rencana entry / STOP LOSS / TAKE PROFIT + ukuran posisi.
 
 ## File
 
-- `MASJAVAS-ULTIMATE-BTC.pine` — indikator utama (v64).
+- `MASJAVAS-ULTIMATE-BTC.pine` — indikator utama (v67).
+- `SARAN-PERBAIKAN.md` — temuan, yang belum terbukti, ide berikutnya.
+- `JURNAL-PAPER-TRADING.md` — jurnal paper.
+- `skills/day-trader/SKILL.md` — skill trading, baca **dulu**.
 - `MASJAVAS-ULTIMATE-BTC-STRATEGY.pine` — strategi pendamping untuk backtest
   di Strategy Tester, logika sinyal sama dengan indikator.
 
@@ -626,7 +658,8 @@ di akun tujuan bisa tergantikan. Script menghitung 1.200 bar terakhir
 
 ## Cara membaca dashboard
 
-Dashboard 3 kolom: **nama | nilai | keterangan maksudnya**.
+Dashboard 2 kolom: **nama | nilai ringkas** (keterangan panjang
+    dipangkas jadi nilai 2 baris sejak v67).
 
 - **KEPUTUSAN** — BUY/SELL = terkonfirmasi; SIAP BUY/SELL = zona murah/mahal,
   siap bertahap; WATCH NAIK/TURUN = pantau, belum masuk / jangan kejar.
