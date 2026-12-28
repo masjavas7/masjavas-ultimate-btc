@@ -34,3 +34,46 @@ bukan nasihat keuangan, bukan prediksi.
   + ETF outflow + likuidasi long + risk-off saham tech; tidak ada
   satu penyebab tunggal terkonfirmasi (CryptoNews 15 Des). Kalender:
   PPI AS 15 Des, ECB 17 Des, BOJ 18 Des.
+
+## Checklist fundamental wajib (mandat owner 28 Des 2026)
+
+Lapisan fundamental setiap analisis Bitcoin WAJIB memeriksa empat
+kelompok ini. Semua angka **bertanggal + bersumber** dan diverifikasi
+ulang saat dipakai — angka Des 2026 di file ini contoh basi, bukan
+fakta abadi. Checklist ini konteks/penghambat, **bukan pemicu entry**:
+pemicu tetap candle tertutup (decision-protocol.md). Bila data tidak
+bisa diverifikasi, tulis "belum terverifikasi", jangan mengarang.
+
+1. **Halving/siklus:** tanggal halving terakhir + berikutnya
+   (perkiraan), bulan sejak halving, posisi siklus dibanding pola
+   historis (disebut sebagai pola, bukan kepastian), supply shock
+   vs permintaan. Peringatan: fase akhir siklus + harga jauh di
+   atas realized price = lokasi rawan, kecilkan risiko paper.
+2. **ETF spot:** cost basis rata-rata pemegang ETF vs harga kini
+   (di atas/di bawah, selisih %), unrealized P/L agregat, arus
+   masuk/keluar harian + mingguan (sumber mis. Farside/SoSoValue,
+   tanggal jelas). Peringatan: harga di bawah cost basis ETF +
+   outflow mingguan beruntun ≥2 minggu = pemegang ETF berpotensi
+   penjual tertekan; inflow beruntun = permintaan institusi nyata,
+   tetap bukan pemicu tanpa konfirmasi teknikal.
+3. **Bandar besar (mis. Strategy):** total kepemilikan BTC,
+   rata-rata harga beli vs harga kini, unrealized loss/gain,
+   cadangan kas + utang jatuh tempo + kemampuan menahan (akses
+   pendanaan) vs risiko penjual terpaksa. Peringatan: unrealized
+   loss dalam + cadangan tipis/utang dekat = risiko jual paksa
+   yang menekan harga; kepemilikan besar yang ditahan ≠ lantai
+   harga — jangan jadikan satu perusahaan alasan entry.
+4. **Miner:** biaya produksi per koin vs harga (margin), hashprice,
+   difficulty + hashrate (tren 7/30 hari), penjualan cadangan
+   miner publik (laporan bulanan perusahaan), tanda kapitulasi
+   (hash ribbons/Puell, miner menjual > produksi). Peringatan:
+   harga di bawah biaya produksi + hashprice rendah + penjualan
+   cadangan naik = tekanan jual miner + kapitulasi mungkin;
+   kapitulasi miner historis dekat bottom tetapi timing tidak
+   pasti — tetap tunggu pemicu teknikal tertutup.
+
+Cara pakai: rangkum empat kelompok dalam kotak **Penghambat**
+(decision-protocol.md) sebagai mendukung/netral/menekan dengan
+tanggal data. Dua kelompok atau lebih "menekan" = turunkan grade
+rencana paper satu tingkat dan perkecil tahap 1; tidak ada
+kelompok yang boleh menaikkan grade sendirian.
