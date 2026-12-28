@@ -4,6 +4,41 @@ Riwayat versi indikator dan skill. README hanya menggambarkan versi kini;
 semua catatan rilis lama dipindah utuh ke sini pada 28 Des 2026 tanpa
 mengubah isinya. Rilis berikutnya cukup menambah satu entri di atas.
 
+## v69 (28 Des 2026) — siklus otomatis + fundamental manual bertanggal
+
+Mandat owner 10:41 WIB: lengkapi indikator dengan konteks periode
+halving, posisi ETF, dan lain-lain. Konteks/penghambat saja; skor,
+gerbang, tangga entry, dan keputusan resmi **tidak diubah**:
+
+1. Baris **Siklus** otomatis (dihitung Pine): hari sejak halving
+   20 Apr 2024, hari sejak puncak ATH, drawdown % dari ATH anchor, jarak
+   % ke MA200 mingguan (nilai manual bertanggal), fase kasar peta waktu (AKHIR BEAR/ZONA
+   DASAR bila >406 hari sejak puncak dan drawdown >60% — bukan
+   vonis bottom).
+2. Baris **Fundamental** dari input manual grup 13 bertanggal
+   (snapshot awal 28 Des 2026): ETF avg 80.400, Strategy avg
+   75.340, miner cost tengah 75.500 (rentang 67.000–86.000),
+   realized price 49.477 (Axl Adler Jr, 26 Des), status
+   kuantum manual. Baris Siklus digabung Wave Elliott
+   deterministik dari pivot monthly/weekly ter audit (anchor
+   input, aturan W2/W3/W4 diuji kode; hitungan 5 gelombang
+   gagal W3 terpendek + W4 overlap sehingga labelnya C turun —
+   leg akhir?, bukan 5/5 karangan). Data luar tidak ada di Pine —
+   ditampilkan sebagai jarak % harga, bukan live; umur snapshot
+   >14 hari memicu peringatan basi mencolok.
+3. Dokumentasi diskusi 28 Des 2026 (snapshot bertanggal + sumber
+   ringkas + peringatan verifikasi ulang) di referensi skill
+   btc-three-layers.md: checklist fundamental diperluas (Bukele/
+   pemegang terbesar, kuantum) + aturan wave di indicator-v69.md.
+   Chart pattern (H&S, inverse H&S, double/triple top/bottom,
+   flag, pennant, cup & handle; status membentuk/terkonfirmasi/
+   gagal + neckline/target/invalidasi, maks 1-2 pola terkuat per
+   TF, toggle) DITUNDA sebagai rencana v70 sampai v69 dinilai
+   owner — bukan fitur v69.
+4. Garis horizontal level fundamental toggle default OFF + label
+   kecil kanan bila ON. Tabel Lengkap 14 → 16 baris, tetap 2 kolom
+   sempit kanan; Ringkas tetap 6 baris inti.
+
 ## v68 (28 Des 2026) — dinamis dua lapis: berjalan per tick + resmi candle tutup
 
 Mandat owner: indikator terasa catatan lama — tembus S1 intraday
