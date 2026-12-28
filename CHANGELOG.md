@@ -4,6 +4,26 @@ Riwayat versi indikator dan skill. README hanya menggambarkan versi kini;
 semua catatan rilis lama dipindah utuh ke sini pada 28 Des 2026 tanpa
 mengubah isinya. Rilis berikutnya cukup menambah satu entri di atas.
 
+## v68 (28 Des 2026) — dinamis dua lapis: berjalan per tick + resmi candle tutup
+
+Mandat owner: indikator terasa catatan lama — tembus S1 intraday
+sudah terjadi tetapi dashboard 4 jam masih menunggu candle tutup.
+v68 **tampilan/status dinamis saja**; skor, gerbang, tangga entry,
+dan keputusan resmi **tidak diubah**:
+
+1. Baris Status dua lapis: lapis BERJALAN per tick
+   (`↓ TEMBUS BERJALAN S1 … (-x%) • resmi BELUM`, atau jarak % ke
+   level terdekat) + lapis RESMI candle tutup (SAH/LEMAH/BELUM).
+2. Baris KEPUTUSAN berawalan `⚡BERJALAN … — resmi belum` bila
+   tembus berjalan belum/berlawanan vonis resmi; vonis resmi
+   sendiri tidak repaint oleh tick.
+3. Volume berjalan dinormalisasi pro-rata fraksi waktu candle;
+   gerbang volume resmi tetap volume candle tutup ≥1,00×.
+4. Strip multi-timeframe 5m–1W satu baris (arah candle berjalan + tembus
+   Donchian20 berjalan per TF), skor resmi vs berjalan
+   berdampingan berlabel, label kecil TEMBUS BERJALAN di candle
+   berjalan (pengganti alert). Tanpa likuiditas/Rainbow baru.
+
 ## skill day-trader v2.0 (28 Des 2026)
 
 
