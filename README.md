@@ -13,6 +13,18 @@ Jangan membalik urutan ini. Indikator tanpa skill-nya mudah disalahbaca
 sebagai perintah order; indikator ini alat keputusan **paper**, bukan
 order otomatis dan bukan jaminan profit.
 
+## Pembaruan skill day-trader v2.0 (28 Des 2026)
+
+Skill trading ditulis ulang fokus tunggal Bitcoin: protokol
+arah/lokasi/pemicu/penghambat, tangga entry bertenggat, risiko
+R/expectancy/kill switch, validasi anti-overfit (walk-forward,
+purging+embargo, deflated Sharpe/PBO), jurnal+review, cara membaca
+indikator v67, plus perkakas teruji `skills/day-trader/scripts/`
+(`risk_calc.py`, `journal_stats.py`; tes di `skills/day-trader/tests/`).
+Referensi lengkap di `skills/day-trader/references/`. Pagar tetap
+paper-only, long-only, risiko maks 1-2%, tanpa order/kredensial;
+bukan jaminan profit.
+
 ## Pembaruan v67 (25 Des 2026) — tabel 2 kolom kanan, garis linear tampak
 
 Verdict owner atas v66: tren linear tidak tampak, tabel 3 kolom
@@ -641,7 +653,8 @@ rencana entry / STOP LOSS / TAKE PROFIT + ukuran posisi.
 - `MASJAVAS-ULTIMATE-BTC.pine` — indikator utama (v67).
 - `SARAN-PERBAIKAN.md` — temuan, yang belum terbukti, ide berikutnya.
 - `JURNAL-PAPER-TRADING.md` — jurnal paper.
-- `skills/day-trader/SKILL.md` — skill trading, baca **dulu**.
+- `skills/day-trader/SKILL.md` — skill trading v2.0, baca **dulu**;
+  `references/`, `scripts/`, `tests/` di folder yang sama.
 - `MASJAVAS-ULTIMATE-BTC-STRATEGY.pine` — strategi pendamping untuk backtest
   di Strategy Tester, logika sinyal sama dengan indikator.
 
