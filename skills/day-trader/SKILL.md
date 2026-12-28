@@ -1,208 +1,174 @@
-# Day Trader — Trading Profesional Fokus BTC (Paper Only)
+# Day Trader — Trading Profesional Expert Fokus Bitcoin (Paper Only)
 
-> **Fokus utama (koreksi owner 15 Des 2026): BTC/USD.** Baca
-> `references/btc-focus.md` + `references/btc-liquidity.md` (peta
-> likuiditas, sweep/grab, displacement, FVG/order block, kartu sinyal
-> paper sesudah konfirmasi) + `references/btc-indicators.md` (EMA
-> 20/50/200, VWAP, RSI+divergensi, MACD, Bollinger, ATR, volume
-> profile/POC, funding/OI — satu per peran) +
-> `references/btc-halving-mining.md` (siklus halving/pra-halving,
-> Puell, hash ribbons, hashprice, MVRV/NUPL, posisi miner) +
-> `references/btc-three-layers.md` (teknikal + fundamental/makro/ETF +
-> news pemicu, fakta vs dugaan) dulu untuk analisis BTC (multi-timeframe,
-> sesi Asia/London/New York, likuiditas/volatilitas, funding/OI publik,
-> jurnal paper). Metode saham AS di bawah hanya konteks bila perlu.
+Versi 2.0 — 28 Des 2026. Ditulis ulang dari audit skill lama: kontradiksi
+"saham AS saja / jangan kripto" dihapus, fokus tunggal **Bitcoin (BTC/USD)**,
+indikator diperbarui ke **MASJAVAS Ultimate Bitcoin v67**, dan ditambah
+protokol keputusan, manajemen risiko kuantitatif, validasi anti-overfit,
+serta perkakas hitung teruji di `scripts/`. Saham AS hanya lampiran konteks
+(`references/method.md`) bila owner memintanya secara eksplisit.
 
-> **Tujuan:** Menerapkan metode day-trading sistematis untuk saham AS
-> (daftar pantau → berita → entry → exit → simulasi → sizing → cek risiko
-> → tiket order) sebagai EDUKASI dan perkakas analisis — bukan nasihat
-> keuangan, bukan rekomendasi beli/jual, dan TIDAK PERNAH menempatkan order.
-> **Sumber metode:** repo publik `Jakeschincariol/day-trader-skill`
-> (Jake Schincariol, MIT, 11 skill, dipelajari 22 Nov 2026 dari 11 file
-> SKILL.md + README). Dokumen ini ditulis ulang dengan kata-kata sendiri;
-> kode repo TIDAK diinstal dan TIDAK dijalankan di sistem ini (salinan
-> clone ada di `~/workspace/github-repos/day-trader-skill/`, gagal
-> pemeriksaan risiko eksekusi — hanya dibaca).
-> **Cakupan:** Saham AS saja (NYSE/Nasdaq). BUKAN saham BEI/IDX.
-> **Prasyarat / baca dulu:** `references/method.md` (aturan tiap modul),
-> `references/data-sources.md` (sumber data + batasan),
-> `references/professional-addendum.md` (debat bull/bear, grading setup,
-> screener fundamental, copycat 13F, rebalance, jurnal paper — adopsi
-> pola trader-skill MIT, cipher-trading-skill MIT, trading-skills
-> Apache-2.0, audit 15 Des 2026; kode repo tidak diinstal/dijalankan).
+> **Definisi "expert dunia" di skill ini:** bukan janji profit dan bukan
+> sinyal ajaib. Keunggulan profesional = proses yang bisa diaudit:
+> hipotesis tertulis → data terverifikasi → risiko dihitung sebelum entry →
+> keputusan bertenggat → jurnal → review statistik → satu variabel diubah
+> per iterasi. Tanpa bukti out-of-sample + paper record, tidak ada klaim edge.
 
-## Pakai skill ini bila
+## Pagar keras (tidak bisa dilonggarkan oleh permintaan sesaat)
 
-- User minta analisis day-trade saham AS dengan metode ini: scan, cek
-  berita, timer entry, rencana exit, simulasi Time Machine, sizing,
-  cek risiko, tiket order (paper), alert harga, analisis earnings,
-  atau pantau transaksi anggota Kongres AS.
-- Jangan dipakai untuk saham Indonesia, kripto, forex, opsi, atau
-  rekomendasi "beli saham apa".
+1. **Paper only.** Muse tidak menempatkan order, tidak meminta/menyimpan/
+   mengulang kredensial broker/exchange/API key, tidak membahas leverage/
+   margin/futures sebagai eksekusi. Funding/OI/likuidasi hanya konteks.
+2. **Long-only** untuk rencana paper Bitcoin. Sisi turun dibaca sebagai
+   "jangan kejar / tunggu / invalidasi", bukan rencana short.
+3. **Risiko per rencana maks 1–2% modal paper** (default 1%; 2% hanya grade
+   A+ dengan bukti jurnal). Batas rugi harian 2R, mingguan 4R, drawdown
+   paper 6% = berhenti dan review. Dua SL beruntun = berhenti hari itu.
+4. **Bukan nasihat keuangan, bukan prediksi.** Bahasa wajib probabilistik:
+   skenario + pemicu + invalidasi + tenggat. Dilarang "pasti naik/turun",
+   target sebagai janji, FOMO, dan mencetak P&L/return sebagai umpan.
+5. **Data buruk = ukuran nol.** Harga `na`, sumber basi, timeframe tidak
+   jelas, atau snapshot tak terbaca → katakan tidak terverifikasi, jangan
+   mengarang angka. Setiap angka penting: sumber + waktu (WIB) + timeframe.
+6. Lisan: sebut **"Bitcoin"** penuh. Laporan diawali vonis satu baris
+   (sudah breakout sah / belum / jangan kejar), baru detail.
 
-## Alur cepat (satu trade)
+## Urutan kerja wajib (tidak boleh dilompati)
 
-1. **Scan** — bangun daftar pantau dari aturan setup (breakout 20 hari,
-   bull flag, reclaim MA20, oversold RSI<30, oversold bounce; intraday:
-   opening-range breakout 15 menit pertama). Sampaikan hitungan
-   (simbol dipindai, chart didapat, hit) + setup-nya.
-2. **News** — cek berita + filing 8-K SEC untuk ticker itu; tandai
-   earnings/halt/legal/regulatory; laporkan pergerakan vs close kemarin.
-3. **Entry** — entry HANYA pada bar 5-menit pertama yang SELESAI dan
-   CLOSE di atas range high (atau level yang diberi user). Wick bukan
-   trigger. Long only. Jendela entry 09:45–15:30 ET.
-4. **Exit** — tetapkan stop + target SEBELUM entry: stop default titik
-   tengah opening range; target default 2R (1R bila user minta); flat
-   by 15:55 ET (tidak ada overnight hold).
-5. **Time Machine** — simulasi Monte Carlo 10.000 replay dari bar
-   5-menit saham itu sendiri (60 hari terakhir) + riwayat nyata aturan
-   yang sama di sesi-sesi lalu. Sampaikan 4 peluang (target dulu, stop
-   dulu, tidak kena, hijau) + verdict vs break-even. Simulasi BUKAN
-   prediksi.
-6. **Budget** — sizing = terkecil dari 4 batas (max loss per trade ÷
-   risiko per saham; cap posisi; max order; kas setelah buffer).
-   Saham utuh saja. Tulis SATU bracket order (entry + stop-loss +
-   take-profit).
-7. **Risk** — cek 16 aturan (format, aset, short, blocked, ukuran,
-   posisi, kas, stop, loss, R:R, loss harian, jumlah trade/hari,
-   jendela, PDT, duplikat, limit order harian). PASS atau BLOCK +
-   alasan. BLOCK bersifat final untuk order itu.
-8. **Broker (adaptasi Muse)** — Muse TIDAK punya koneksi broker dan
-   TIDAK menempatkan order. Tampilkan tiket lengkap (paper) + hasil
-   cek risiko; USER yang menempatkan order sendiri di brokernya bila
-   ia memutuskan demikian. Tidak ada "yes" yang saya proses menjadi
-   order.
+### 0. Verifikasi permukaan & data
+- Chart owner: snapshot dulu, baca sendiri, jangan minta owner membacakan
+  tabel; kembalikan timeframe/layout seperti semula sesudah membaca.
+- Catat: simbol persis (mis. BINANCE:BTCUSDT), timeframe, jam WIB, harga,
+  candle berjalan atau sudah tutup. Keputusan hanya dari candle **tertutup**;
+  wick bukan trigger, candle berjalan bukan konfirmasi.
+- Cek kalender risiko terjadwal (CPI/PPI/FOMC/ECB/BOJ, expiry opsi besar,
+  unlock/upgrade jaringan) — rilis <2 jam = grade turun / ukuran turun /
+  LEWATI, kecuali rencana memang mengantisipasinya tertulis.
 
-## Modul pendukung (di luar alur trade)
+### 1. Regime & bias multi-timeframe (arah ≠ lokasi ≠ pemicu)
+Baca berurutan, pisahkan empat hal yang dulu tercampur:
+- **Arah/regime:** 1W → 1D → 4H: struktur HH/HL vs LH/LL, EMA 20/50/200,
+  SuperTrend, garis regresi linear (kemiringan %/bar + posisi harga),
+  ADX/ATR untuk tren vs chop. Weekly bear + intraday bullish = pantulan
+  melawan arus besar, grade dibatasi.
+- **Lokasi:** premium/discount, Pivot periode berjalan, POC/VAH/VAL volume,
+  PDH/PDL/PWH/PWL, Asia/London/NY High-Low (nama sesi saja), Rainbow hanya
+  konteks siklus 1D/1W. Lokasi murah tanpa pemicu = SIAP/WATCH, bukan BUY;
+  pisau jatuh ≠ kapitulasi.
+- **Pemicu:** candle tertutup menembus level + volume, sweep+displacement+
+  reclaim, BOS/CHoCH dari pivot terkonfirmasi (anti-repaint), retest bertahan.
+- **Penghambat:** sebut persis (volume <1,0×, belum tutup, tembok berikut
+  dekat, funding ekstrem searah kerumunan, berita terjadwal). Status sah
+  (BREAKOUT/BREAKDOWN) satu vonis tegas, tidak ditimpa level berikutnya;
+  tembus bervolume lemah tetap "lemah" walau retest bertahan.
 
-- **Alerts** — alert stop/target/waktu/bel pembukaan; tiap alert
-  berbunyi sekali; harga dari quote gratis (tertunda, tidak resmi).
-- **Analyst** — baca angka filing SEC EDGAR (XBRL): revenue, margin,
-  net income, EPS dilusian, YoY + TTM; Q4 turunan ditandai; flag
-  one-off. Tidak pernah menyebut saham murah/mahal/beli/jual.
-- **Pelosi** — baca laporan transaksi Kongres AS (PTR, House Clerk):
-  jumlah SELALU rentang (bukan angka pasti); pemilik (SP/JT/DC);
-  selisih hari trade→filing (di atas 45 hari = terlambat); Senat =
-  rute manual oleh user (tidak mengotomasi persetujuan situs).
+Detail: `references/decision-protocol.md`, `references/btc-liquidity.md`,
+`references/btc-indicators.md`, `references/indicator-v67.md`.
 
-## Aturan yang melindungi user
+### 2. Konteks pasar (tiga lapis, fakta vs dugaan)
+- **Teknikal:** langkah 1 + volume relatif (≥1,5× tembus lebih kredibel;
+  <0,5× chop; klimaks ≥2,5× di zona murah + candle berbalik = lelah).
+- **Derivatif & arus:** funding, OI, likuidasi, basis, ETF flow — konteks
+  kerumunan, bukan pemicu tunggal. Long ramai + funding ekstrem = rawan
+  squeeze turun; flush likuidasi ≠ bukti bottom.
+- **Fundamental/makro/siklus:** DXY, yield 2Y/10Y, kebijakan Fed, risk-on/off;
+  on-chain MVRV/NUPL/realized price; miner Puell/hash ribbons/hashprice;
+  halving. Semua konteks siklus, bukan timing. Angka basi (>7 hari untuk
+  miner/on-chain, >1 hari untuk ETF/funding) wajib ditandai basi.
+Detail: `references/btc-three-layers.md`, `references/btc-halving-mining.md`.
 
-- Edukasi dan perkakas, BUKAN nasihat keuangan. Tidak pernah
-  merekomendasikan beli/jual; tidak pernah memprediksi harga.
-- "Cocok dengan aturan" BUKAN "beli". Setup BUKAN prediksi. PASS cek
-  risiko BUKAN persetujuan user dan BUKAN rekomendasi.
-- Paper trading adalah default. Tidak ada uang riil yang dibahas
-  sebagai target; bila user menyebut akun riil, tetap perlakukan
-  analisis sebagai paper dan ingatkan risikonya sekali.
-- Risiko per trade maks 1–2% modal paper; setiap rencana wajib lewat
-  debat bull vs bear + grading setup (addendum §1–2) dan dicatat di
-  jurnal paper (addendum §7).
-- Jangan pernah meminta, membaca, menyimpan, atau mengulang API key /
-  kredensial broker. Jangan pernah menawarkan menempatkan order.
-- Long only. Tanpa opsi, margin, short selling, atau leverage kecuali
-  user secara eksplisit mengonfirmasi dan aturannya mengizinkan.
-- Stop adalah rencana, bukan jaminan (gap / pasar cepat bisa fill
-  melewati stop). Sampaikan sekali tiap rencana.
-- Data Yahoo Finance tidak resmi, bisa lag, bukan real-time. Selalu
-  sebutkan waktu data + sumbernya. Verifikasi angka penting ke broker
-  sebelum user bertindak.
-- Jangan pernah mencetak P&L, return, atau angka keuntungan.
-- Jam pasar New York (ET): sesi 09:30–16:00 ET. Konversi ke WIB:
-  saat EST (Nov–Mar) WIB = ET + 12 jam (buka 21:30 WIB, tutup 04:00
-  WIB); saat EDT (Mar–Nov) WIB = ET + 11 jam (buka 20:30 WIB, tutup
-  03:00 WIB). Selalu sebutkan kedua zona waktu bila relevan.
+### 3. Debat bull vs bear + grading (sebelum angka entry)
+Tulis dua sisi eksplisit + debat risiko (agresif/konservatif/netral).
+Grade = kualitas rencana, BUKAN peluang menang:
+- **A+:** searah bias TF besar + lokasi discount/support volume + pemicu
+  tertutup bervolume + ruang ke tembok berikut ≥2R bersih sesudah biaya.
+- **A:** tiga dari empat. **B:** kurang → default **LEWATI**.
+- Skor indikator (0–100) adalah ringkasan konfluensi, bukan probabilitas;
+  dilarang menerjemahkan skor 90 menjadi "90% naik".
+
+### 4. Rencana: tangga entry bertenggat (anti menunggu tanpa akhir)
+Setiap rencana wajib menjawab **masuk kapan, berapa, batal di mana, sampai
+kapan** — bila pemicu tak datang sebelum tenggat, rencana gugur dan dinilai
+ulang, bukan menunggu selamanya:
+- Tahap 1 (1/3 risiko rencana): tembus tertutup + retest bertahan, walau
+  volume lemah, dengan risiko diperkecil.
+- Tahap 2 (1/3): tembok berikut tembus tertutup bervolume ≥1,0× + retest.
+- Tahap 3 (1/3): timeframe besar reclaim (mis. 1D/1W tutup di atas level
+  penentu) atau kapitulasi ≥4/5 + momentum berbalik.
+- Tiap tahap: entry, stop di luar struktur (bukan angka bulat persis,
+  minimal ±1×ATR konteks), target ke tembok/pool lawan, R:R bersih sesudah
+  fee+spread+slippage, invalidasi tertulis, batas candle.
+- R:R bersih <1,5 ke target pertama = LEWATI kecuali alasan tertulis +
+  ukuran diturunkan. Stop adalah rencana, bukan jaminan fill (gap/cepat).
+
+### 5. Sizing & cek risiko (fail-closed, pakai perkakas)
+Hitung dengan `scripts/risk_calc.py`, jangan mental-math:
+`ukuran = (modal paper × risiko%) ÷ |entry − stop|`, lalu cap oleh
+notional ≤ modal, kas sesudah buffer, dan sisa batas rugi harian/mingguan.
+Satu posisi Bitcoin paper pada satu waktu; sinyal berkorelasi = satu risiko.
+Kelly penuh dilarang; fraksi Kelly pun tetap di bawah cap 1–2%.
+Detail + rumus expectancy/drawdown: `references/risk-and-sizing.md`.
+
+### 6. Jurnal sebelum hasil diketahui
+Catat rencana SEBELUM hasil: waktu WIB, sesi, timeframe, setup, grade,
+arah/lokasi/pemicu/penghambat, entry/stop/target per tahap, risiko %,
+funding/OI, emosi 1–5, kepatuhan aturan. Sesudah tutup: R-multiple,
+MAE/MFE, sebab menang/kalah, satu pelajaran. Tanpa jurnal = tidak ada
+klaim belajar. Skema + statistik: `references/journal-and-review.md`,
+`scripts/journal_stats.py`.
+
+### 7. Review & iterasi (loop yang membuat skill naik kelas)
+- Mingguan per setup/sesi/timeframe: expectancy R, profit factor, win rate,
+  max drawdown, kepatuhan, kesalahan berulang. <30 trade = anekdot.
+- Ubah **satu variabel** per iterasi, uji out-of-sample lagi. Parameter
+  terbaik in-sample dicurigai, bukan dirayakan.
+- Backtest jujur wajib fee+spread+slippage, fill bar berikutnya, gap fill
+  di open melewati stop, SL+TP sebatang = SL dulu, candle terkonfirmasi,
+  walk-forward, purging+embargo untuk label tumpang tindih, catat jumlah
+  percobaan (deflated Sharpe / PBO secara konsep).
+Detail: `references/validation-backtest.md`.
+
+## Format laporan ke owner (token-efisien, vonis dulu)
+
+```
+Vonis: BELUM BREAKOUT SAH — jangan kejar buy. (1H, 09:51 WIB, BINANCE:BTCUSDT)
+Arah: intraday naik, 1D lemah, 1W bear. Lokasi: premium dekat tembok X.
+Pemicu yang ditunggu: 1H tutup > A lalu retest bertahan. Penghambat: volume 0,42×.
+Tangga paper: 1/3 di pemicu, batal tutup < B, target C, batas 12 candle 1H.
+Risiko: 1% modal paper, ukuran dari risk_calc. Skenario turun: ... 
+Data: sumber + jam; yang basi/tidak tersedia disebut.
+```
+Angka contoh di atas adalah templat, bukan data pasar.
+
+## Membaca MASJAVAS Ultimate Bitcoin v67 (ringkas)
+
+Tabel 2 kolom vertikal sempit kanan (±28% lebar, 14 baris utuh), garis
+linear fuchsia berlabel, panel volume kiri bawah, label sesi nama saja,
+tanda masa lalu ≤30 bar, alert paper (akun Basic: alert aktif limit 0).
+Urutan baca: Keputusan → Arah/Lokasi/Pemicu/Penghambat → Breakout →
+Risiko/tangga → Volume → Kapitulasi/Euforia (≥4/5 baru berarti lelah).
+Backtest historis v50 (fee 0,04%, slippage 100 tick, 1.200 bar): 4H +9,67%
+win 42,86% PF 1,51 DD 5,00% (42 trade); 1D +8,04% win 36,54% PF 1,408
+DD 4,81% (52 trade) — sampel kecil, bukan janji, belum termasuk tangga
+entry v66/v67. Verdict visual owner v67 + paper record: belum terbukti.
+Detail: `references/indicator-v67.md`.
 
 ## Referensi
 
 | File | Isi |
 |---|---|
-| `references/method.md` | Aturan detail tiap modul: setup scan, aturan entry, stop/target, matematika Time Machine, 16 cek risiko, rumus sizing |
-| `references/data-sources.md` | Sumber data (Yahoo, Nasdaq Trader, SEC EDGAR, House Clerk), batasan, kalender NYSE, etika pengambilan data |
+| `references/decision-protocol.md` | Regime, arah/lokasi/pemicu/penghambat, tangga entry, grading, skenario |
+| `references/risk-and-sizing.md` | Sizing, R-multiple, expectancy, drawdown, kill switch, biaya |
+| `references/validation-backtest.md` | Backtest jujur, walk-forward, purging/embargo, DSR/PBO, anti-overfit |
+| `references/journal-and-review.md` | Skema jurnal, metrik review, aturan iterasi |
+| `references/indicator-v67.md` | Cara membaca indikator v67 + batas buktinya |
+| `references/btc-focus.md` | Kerangka BTC, sesi WIB, multi-timeframe |
+| `references/btc-liquidity.md` | Peta likuiditas, sweep/displacement/FVG/OB |
+| `references/btc-indicators.md` | Set indikator ramping, satu per peran |
+| `references/btc-three-layers.md` | Teknikal + fundamental/makro/ETF + news |
+| `references/btc-halving-mining.md` | Siklus halving, miner, on-chain (bertanggal) |
+| `references/professional-addendum.md` | Debat bull/bear, grading, asal-usul pola adopsi |
+| `references/method.md` + `data-sources.md` | Lampiran saham AS (hanya bila diminta) |
 
-## Pembaruan 24 Des 2026 — disiplin kelas profesional (riset 38 repo GitHub)
-
-Laporan: `~/workspace/your_files/RISET-REPO-SKILL-TRADING-2026-12-24.md`
-(konsep saja, kode asing tidak diinstal/dijalankan/disalin). Tidak ada
-skill yang menjamin profit; keunggulan = disiplin, risiko, bukti, review.
-
-### MASJAVAS Ultimate BTC v55 — cara membaca, bukan dewa sinyal
-- Zona volume S/R terintegrasi: POC (bin volume terbesar), VAH/VAL batas
-  area nilai 70%, kotak SUPPORT/RESISTANCE VOLUME dari zona volume
-  terkuat di bawah/atas harga; dashboard 16 baris, Ringkas 6 baris.
-- Urutan baca: timeframe besar (tren/MTF) → lokasi (Pivot + POC/VAH/VAL +
-  premium/discount) → pemicu (candle terkonfirmasi/BOS) → risiko (ATR,
-  jarak stop, R:R) → keputusan (BUY/SELL/SIAP/WATCH arah). Lokasi murah
-  tanpa pemicu = SIAP/WATCH, bukan BUY; pisau jatuh ≠ kapitulasi.
-- SIAP = zona + RSI/divergensi + skor membaik; kapitulasi/euforia ≥4/5
-  baru berarti penjual/pembeli lelah. Rem anti-overtrading (cooldown
-  10 bar sesudah SL, filter chop volume <0,5×) tidak boleh dilawan emosi.
-- Backtest v50 (fee 0,04%, slippage 100 tick, 1.200 bar): 4h +9,67%
-  win 42,86% PF 1,51 DD 5,00% (42 trade); 1d +8,04% win 36,54%
-  PF 1,408 DD 4,81% (52 trade). Sampel kecil, historis, bukan janji;
-  perubahan tampilan v51–v55 tidak mengubah logika sinyal.
-
-### Risiko & sizing (fail-closed)
-- Risiko per trade paper 1–2% maks; ukuran = risiko uang ÷ jarak stop;
-  cap notional dan kas; data buruk/harga na = ukuran nol, bukan nebak.
-- Kill switch: berhenti hari itu sesudah batas rugi harian atau 2 SL
-  beruntun; berhenti minggu itu sesudah drawdown paper 6%; tidak ada
-  revenge trade, tidak menaikkan ukuran untuk balas dendam.
-- Kelly penuh dilarang (drawdown bisa 78–86%); bila dipakai, fraksi
-  kecil saja dan tetap di bawah cap 1–2%.
-- Satu posisi Bitcoin paper pada satu waktu sampai jurnal membuktikan
-  sebaliknya; korelasi antar-sinyal dihitung satu risiko.
-
-### Backtest jujur & anti-overfit
-- Wajib: fee + slippage + spread, fill bar berikutnya, gap mengisi di
-  open melewati stop, SL dan TP sebatang = SL dulu, candle terkonfirmasi.
-- Pisahkan in-sample/out-of-sample; walk-forward; purging+embargo bila
-  label tumpang tindih; catat berapa parameter dicoba (deflated Sharpe
-  secara konsep); parameter terbaik in-sample dicurigai, bukan dirayakan.
-- Laporkan: jumlah trade, win rate, PF, expectancy R, max drawdown,
-  MAE/MFE, periode, timeframe, biaya. Di bawah 30 trade = anekdot.
-- Satu mesin untuk backtest dan paper agar perilaku sama; target vs
-  fill dan fill vs saldo direkonsiliasi di jurnal.
-
-### Struktur, volume, regime, derivatif
-- BOS/CHoCH/OB/FVG hanya dari pivot terkonfirmasi, anti-repaint;
-  label lama dibatasi 30 bar agar keputusan real-time tidak bingung.
-- POC/VAH/VAL/HVN = magnet & tembok lokasi; LVN = area cepat lewat.
-  Tembus level dengan volume ≥1,5× rata-rata lebih kredibel; sepi =
-  ragu. Klimaks volume ≥2,5× di zona murah + candle berbalik = lelah.
-- ADX/ATR/squeeze = regime: tren kuat ikut arah, chop kecilkan/skip,
-  volatilitas naik = stop lebih lebar dan ukuran lebih kecil.
-- Funding/OI/likuidasi = konteks kerumunan (long ramai rawan squeeze),
-  bukan pemicu tunggal; sebut waktu dan sumber data.
-
-### Jurnal paper & review (loop yang membuat skill naik kelas)
-- Tiap sinyal dicatat SEBELUM hasil tahu: waktu WIB, timeframe, setup,
-  lokasi vs POC/Pivot, alasan, entry/stop/target paper, risiko %,
-  emosi 1–5, kepatuhan aturan ya/tidak. Sesudah tutup: R-multiple,
-  MAE/MFE, sebab menang/kalah, satu pelajaran.
-- Review mingguan per setup: expectancy R, kepatuhan, kesalahan
-  berulang; ubah SATU variabel per iterasi, uji out-of-sample lagi.
-- Lisan: sebut "Bitcoin" penuh. Paper-only, long-only, tanpa order
-  riil, tanpa kredensial. Snapshot chart dibaca sendiri; jangan
-  menamai overlay dari tebakan dan jangan minta owner membacakan tabel.
-
-### Rainbow Chart (konteks lokasi jangka panjang, bukan pemicu)
-- Bitcoin Rainbow Chart = harga harian skala log + band berwarna di
-  sekitar kurva regresi log-log (trolololo 2014; Blockchaincenter
-  mempopulerkan 2019, V2 refit 21 Nov 2022 sesudah harga jatuh di
-  bawah band terendah V1). Band = jarak persen tetap dari kurva tren,
-  dari Fire Sale (bawah) sampai Maximum Bubble (atas); nama band
-  adalah lelucon suasana pasar, bukan instruksi.
-- Baca hanya sebagai LOKASI siklus: band bawah = harga jauh di bawah
-  tren historis (murah relatif), band atas = jauh di atas (mahal
-  relatif). Bukan pemicu entry/exit, bukan prediksi, bukan nilai
-  intrinsik; keputusan tetap tren/MTF → lokasi → pemicu terkonfirmasi
-  → risiko.
-- Keterbatasan wajib disebut: versi antar-situs tidak kompatibel
-  (V1/V2/dynamic refit memberi band berbeda untuk harga sama), refit
-  menggeser band dan menggambar ulang sejarah (hindsight), kurva
-  mengasumsikan pertumbuhan melambat berlanjut, dan harga bisa
-  tinggal di band bawah berbulan-bulan. Disclaimer resmi pembuatnya:
-  tanpa dasar ilmiah, bukan nasihat investasi.
-- Di indikator: cukup satu baris konteks, mis. "Rainbow: Fire Sale
-  (lokasi murah, bukan pemicu)", hanya timeframe daily/weekly, versi
-  band disebut; jangan menambah band berwarna ke chart intraday.
+Perkakas: `scripts/risk_calc.py` (sizing + R:R bersih + cek batas),
+`scripts/journal_stats.py` (expectancy/PF/DD dari jurnal CSV/JSONL).
+Tes: `tests/test_tools.py` — jalankan sebelum mengubah rumus.
