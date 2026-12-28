@@ -21,6 +21,10 @@ dan label lama berlawanan arah masih tampil.
 4. **Penghambat** — alasan persis kenapa belum/tidak masuk: volume tembus
    <1,0× rata-rata, lokasi premium, tembok <1,5R, funding ekstrem,
    rilis makro <2 jam, bias TF besar berlawanan, data basi.
+   Termasuk ringkasan checklist fundamental (halving/siklus, ETF
+   cost basis + arus, bandar besar, miner — btc-three-layers.md)
+   bertanggal: ≥2 kelompok menekan = grade turun satu tingkat,
+   tahap 1 diperkecil; fundamental tidak pernah jadi pemicu.
 
 ## Kelas tembus (satu vonis, tidak naik kelas oleh retest)
 
