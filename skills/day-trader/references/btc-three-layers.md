@@ -1,0 +1,36 @@
+> ⚠️ Snapshot bertanggal 15 Des 2026 — BASI. Verifikasi ulang semua angka sebelum dipakai; jangan kutip sebagai keadaan kini.
+
+# Tiga Lapis Analisis BTC (owner 15 Des 2026 22:56 WIB)
+
+Setiap laporan BTC wajib tiga lapis. Bedakan FAKTA (angka/kejadian
+bersumber+tanggal) vs DUGAAN PEMICU (interpretasi). Paper only,
+bukan nasihat keuangan, bukan prediksi.
+
+1. **Teknikal:** multi-timeframe 1D/4H/1H/15m, peta likuiditas +
+   sweep/displacement, indikator ramping (EMA/VWAP/RSI/MACD/
+   Bollinger/ATR/volume profile), level kunci + invalidasi.
+2. **Fundamental:** on-chain (MVRV/NUPL/realized price), miner
+   (Puell/hash ribbons/hashprice), siklus halving, ETF flow AS,
+   makro (DXY, yield Treasury 10Y/2Y, kebijakan Fed, risk-on/off).
+3. **News hari ini:** pemicu gerak harga dengan sumber + tanggal;
+   kalender rilis berikutnya (PPI/CPI/FOMC/ECB/BOJ) sebagai risiko
+   terjadwal, bukan ramalan hasil.
+
+## Ringkasan BTC 15 Des 2026 (contoh format, verifikasi ulang)
+
+- **Harga (fakta):** BTC tembus di bawah $44.000 pagi Eropa 15 Des,
+  low ±$43.666–43.739, −6,6% 24 jam (CoinGecko/CoinDesk 15 Des).
+  Di bawah realized price ±$50.776; −65% dari puncak 6 Okt 2025.
+- **Teknikal (fakta+interpretasi):** level $45.636 (low 11 Des)
+  jebol; likuidasi ±$683–729 jt/24 jam, ±89% long (CoinGlass via
+  ForkLog/CoinStats 15 Des) = flush leverage, bukan bukti bottom.
+- **Fundamental (fakta):** ETF spot AS outflow −$289 jt pada 14 Des,
+  hari ketiga beruntun (Farside via CryptoNews 15 Des); DXY >106,
+  tertinggi sejak Mar 2025; Fed naik 25bp ke 4,00–4,25% pada 9 Des,
+  sinyal hawkish 2027; yield 10Y ±4,85–5%; data China Nov di bawah
+  ekspektasi (CoinDesk 15 Des). Miner kapitulasi, MVRV 0,90,
+  NUPL −0,11 (lihat btc-halving-mining.md).
+- **News pemicu (dugaan, bukan fakta tunggal):** gabungan dolar kuat
+  + ETF outflow + likuidasi long + risk-off saham tech; tidak ada
+  satu penyebab tunggal terkonfirmasi (CryptoNews 15 Des). Kalender:
+  PPI AS 15 Des, ECB 17 Des, BOJ 18 Des.
