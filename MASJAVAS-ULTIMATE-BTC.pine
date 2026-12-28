@@ -173,6 +173,21 @@
 // kecil TEMBUS BERJALAN di candle berjalan (pengganti alert;
 // akun Basic alert aktif 0). Tanpa likuiditas/Rainbow baru.
 //
+// v69 (mandat owner 28 Des 2026 10:41 WIB, konteks saja): baris
+// SIKLUS otomatis (hari sejak halving 20 Apr 2024 + sejak puncak
+// ATH, drawdown dari ATH, jarak ke MA200 mingguan, fase peta
+// waktu) + baris FUNDAMENTAL dari input manual bertanggal (ETF,
+// Strategy, miner, realized price, El Salvador, status kuantum)
+// karena data luar itu tidak ada di Pine — bukan live, ada
+// peringatan basi >14 hari. Garis level fundamental toggle
+// default OFF. Konteks/penghambat saja: skor/gerbang/tangga/
+// keputusan resmi TIDAK diubah sampai terbukti di jurnal paper.
+// Koreksi owner 10:45 WIB (ringkas, maks 2 baris baru): baris
+// Siklus digabung Wave Elliott deterministik dari pivot
+// monthly/weekly ter audit (anchor input grup 13, aturan Elliott
+// diuji kode: W2 vs awal W1, W3 terpendek, W4 overlap W1);
+// fundamental diringkas. Wave konteks saja, bukan vonis bottom.
+//
 // Mode tampilan (preset):
 //   Bersih      = EMA, SuperTrend, Pivot, VWAP, volume, zona volume S/R, zona sesi, dashboard
 //   Trader      = Bersih + PDH/PDL/PWH/PWL, EQ, divergensi
@@ -249,7 +264,7 @@ riskPct     = input.float(1.0, "Risiko per sinyal (% modal, maks 2)", minval=0.1
 
 // ── 8. Dashboard ───────────────────────────────────────────────────
 grpDash = "8. Tabel & Panel (lipat / pindah / kecilkan)"
-dashMode = input.string("Lengkap", "Mode tabel keputusan", options=["Lengkap", "Ringkas", "Sembunyi"], group=grpDash, tooltip="Tabel 2 kolom sempit di samping kanan. Lengkap = 14 baris. Ringkas = 6 baris inti (ARAH, KEPUTUSAN, Kekuatan/Skor, Syarat, Risiko, Tren Linear). Sembunyi = tabel hilang, chart bersih.")
+dashMode = input.string("Lengkap", "Mode tabel keputusan", options=["Lengkap", "Ringkas", "Sembunyi"], group=grpDash, tooltip="Tabel 2 kolom sempit di samping kanan. Lengkap = 16 baris (v69 +Siklus +Fundamental). Ringkas = 6 baris inti (ARAH, KEPUTUSAN, Kekuatan/Skor, Syarat, Risiko, Tren Linear). Sembunyi = tabel hilang, chart bersih.")
 dashPos  = input.string("Kanan Atas", "Posisi tabel keputusan", options=["Kanan Atas", "Kiri Atas", "Kanan Bawah", "Kiri Bawah", "Tengah Atas"], group=grpDash)
 dashSize = input.string("Kecil", "Ukuran tabel keputusan", options=["Kecil", "Sedang", "Besar"], group=grpDash, tooltip="Kecil = huruf dirapatkan, tabel lebih sempit. Sedang = bawaan terbaca. Besar = huruf paling besar.")
 volShow  = input.bool(true, "Panel volume melayang tampil", group=grpDash, tooltip="Matikan untuk menyembunyikan panel VOLUME 30 BAR.")
@@ -283,6 +298,31 @@ grpLinear = "12. Tren Linear (regresi, konteks saja)"
 inLin     = input.bool(true, "Baris Tren Linear tampil", group=grpLinear, tooltip="Konteks arah tren saja, BUKAN pemicu entry. Logika sinyal/skor/gerbang tidak memakai garis ini.")
 linLen    = input.int(50, "Panjang regresi linear (bar)", minval=10, maxval=200, group=grpLinear)
 inLinLine = input.bool(true, "Garis regresi tebal + label di chart", group=grpLinear)
+
+// ── 13. Siklus & fundamental (konteks, BUKAN pemicu) ───────────────
+// v69: siklus dihitung Pine sendiri (otomatis). Fundamental adalah
+// data LUAR (tidak ada di Pine): input manual bertanggal, wajib
+// diperbarui owner/agent dari sumbernya; basi >14 hari diperingatkan.
+grpFund = "13. Siklus & Fundamental (konteks, bukan pemicu)"
+inCycleRow = input.bool(true, "Baris Siklus + Fundamental tampil", group=grpFund, tooltip="Konteks/penghambat saja. Tidak mengubah skor, gerbang, tangga entry, atau keputusan resmi.", display=display.none)
+fundDate = input.time(1798390800000, "Tanggal snapshot fundamental", group=grpFund, tooltip="Tanggal data fundamental di bawah diambil. Umur >14 hari = peringatan basi di dashboard. Perbarui nilai + tanggal ini bersama-sama.", display=display.none)
+etfCost = input.float(80400, "ETF avg cost (snapshot 28 Des 2026)", minval=0, group=grpFund, tooltip="Rata-rata harga beli pembeli ETF spot AS. Perbarui dari data ETF terbaru + ubah tanggal snapshot.", display=display.none)
+mstrCost = input.float(75340, "Strategy avg cost (snapshot 28 Des 2026)", minval=0, group=grpFund, tooltip="Rata-rata harga beli Strategy (855.000 BTC per 20 Des 2026). Perbarui dari filing terbaru + tanggal snapshot.", display=display.none)
+minerCost = input.float(75500, "Miner cost tengah (rentang 67.000-86.000, 28 Des 2026)", minval=0, group=grpFund, tooltip="Biaya produksi tengah miner publik (CoinShares 75.500; rentang estimasi 67.000-86.000). Perbarui + tanggal snapshot.", display=display.none)
+realizedPx = input.float(49477, "Realized price (Axl Adler Jr, 26 Des 2026)", minval=0, group=grpFund, tooltip="Harga rata-rata seluruh koin terakhir bergerak, versi Axl Adler Jr 26 Des 2026 (versi lain menyebut ~52.500). Perbarui dari sumber yang sama + tanggal snapshot.", display=display.none)
+// Anchor pivot wave (monthly/weekly, diaudit 28 Des 2026 dari data
+// bulanan): puncak 6 Okt 2025, low Nov 2025, high 14 Jan 2026,
+// low 1 Jul 2026, high 21 Sep 2026. Perbarui hanya bila pivot
+// besar baru terkonfirmasi; kode menguji aturan Elliott sendiri.
+wvP0 = input.float(126198, "Wave P0 puncak 6 Okt 2025", minval=0, group=grpFund, display=display.none)
+wvP1 = input.float(80660, "Wave P1 low Nov 2025", minval=0, group=grpFund, display=display.none)
+wvP2 = input.float(97861, "Wave P2 high 14 Jan 2026", minval=0, group=grpFund, display=display.none)
+wvP3 = input.float(57748, "Wave P3 low 1 Jul 2026", minval=0, group=grpFund, display=display.none)
+wvP4 = input.float(87364, "Wave P4 high 21 Sep 2026", minval=0, group=grpFund, display=display.none)
+wvReclaim = input.float(55130, "Wave reclaim awal (weekly)", minval=0, group=grpFund, tooltip="Weekly close di atas ini = reclaim awal struktur turun; batal struktur penuh bila weekly close di atas P4.", display=display.none)
+ma200wManual = input.float(69035, "MA200 mingguan (manual 28 Des 2026)", minval=0, group=grpFund, tooltip="MA200 weekly tidak terbaca dari timeframe kecil di Pine; nilai manual bertanggal snapshot, jarak % dihitung live. Perbarui bersama tanggal snapshot.", display=display.none)
+quantumTxt = input.string("belum bisa bobol • proposal Jan 2027", "Status kuantum (manual bertanggal)", group=grpFund, tooltip="Status ancaman kuantum per tanggal snapshot. Konteks risiko ekor, bukan sinyal.", display=display.none)
+inFundLines = input.bool(false, "Garis level fundamental di chart", group=grpFund, tooltip="Default OFF agar chart tidak ramai. ON = garis ETF/Strategy/miner/realized + label kecil di kanan.", display=display.none)
 f_pos(txt) =>
     txt == "Kiri Atas" ? position.top_left : txt == "Kanan Bawah" ? position.bottom_right : txt == "Kiri Bawah" ? position.bottom_left : txt == "Tengah Atas" ? position.top_center : txt == "Tengah Bawah" ? position.bottom_center : position.top_right
 
@@ -1622,12 +1662,45 @@ if barstate.islast
         array.push(vsrLines, line.new(vsrX1, vsrVAL, vsrX2, vsrVAL, color=color.new(color.aqua, 25), style=line.style_dashed))
         array.push(vsrLabels, label.new(vsrX2, vsrVAL, "VAL  " + str.tostring(math.round(vsrVAL), "#,###"), style=label.style_label_left, color=color.new(color.aqua, 0), textcolor=color.black, size=size.small))
 
-// ═══ DASHBOARD (v66 fase 4: Lengkap 14 baris; Ringkas 6) ═══════
+// ── v69: siklus otomatis + level fundamental (konteks saja) ───────
+f_cycleWeekly() =>
+    var float athW = na
+    var int athTimeW = na
+    if na(athW) or high > athW
+        athW := high
+        athTimeW := time
+    [athW, athTimeW, ta.sma(close, 200), ta.lowest(low, 26)]
+[athPx, athTime, ma200w, low26w] = request.security(syminfo.tickerid, "W", f_cycleWeekly(), lookahead=barmerge.lookahead_off)
+daysHalving = math.floor((timenow - timestamp("UTC", 2024, 4, 20, 0, 0)) / 86400000)
+daysPeak = math.floor((timenow - 1759708800000) / 86400000)  // puncak siklus 6 Okt 2025 (anchor wvP0)
+ddAthPct = wvP0 > 0 ? (close / wvP0 - 1) * 100 : na  // ATH anchor, konsisten semua TF
+ma200wPct = ma200wManual > 0 ? (close / ma200wManual - 1) * 100 : na  // manual bertanggal
+fundAgeDays = math.floor((timenow - fundDate) / 86400000)
+fundStale = fundAgeDays > 14
+// Garis level fundamental: toggle default OFF, label kecil kanan
+var line[] fundLines = array.new_line()
+var label[] fundLabels = array.new_label()
+if barstate.islast
+    while array.size(fundLines) > 0
+        line.delete(array.pop(fundLines))
+    while array.size(fundLabels) > 0
+        label.delete(array.pop(fundLabels))
+    if inFundLines
+        fundLvls = array.from(etfCost, mstrCost, minerCost, realizedPx)
+        fundNames = array.from("ETF avg", "Strategy avg", "Miner cost", "Realized")
+        fundCols = array.from(color.orange, color.fuchsia, color.gray, color.aqua)
+        for i = 0 to 3
+            lv = array.get(fundLvls, i)
+            if lv > 0
+                array.push(fundLines, line.new(bar_index - 60, lv, bar_index + 15, lv, color=color.new(array.get(fundCols, i), 15), style=line.style_dashed))
+                array.push(fundLabels, label.new(bar_index + 15, lv, array.get(fundNames, i) + " " + str.tostring(math.round(lv), "#,###"), style=label.style_label_left, color=color.new(array.get(fundCols, i), 0), textcolor=color.white, size=size.small))
+
+// ═══ DASHBOARD (v69: Lengkap 16 baris; Ringkas 6) ═══════
 dashRingkas = dashMode == "Ringkas"
 dashTxtSize  = dashSize == "Kecil" ? size.small : dashSize == "Besar" ? size.large : size.normal
 dashBigSize  = dashSize == "Kecil" ? size.normal : dashSize == "Besar" ? size.huge : size.large
 dashNoteSize = dashSize == "Kecil" ? size.small : size.normal
-var table dash = table.new(f_pos(dashPos), showDash ? 2 : 1, showDash ? (dashRingkas ? 6 : 14) : 1, bgcolor=showDash ? color.new(color.black, 0) : color.new(color.black, 100), border_width=showDash ? 2 : 0, border_color=color.new(color.white, 40))
+var table dash = table.new(f_pos(dashPos), showDash ? 2 : 1, showDash ? (dashRingkas ? 6 : 16) : 1, bgcolor=showDash ? color.new(color.black, 0) : color.new(color.black, 100), border_width=showDash ? 2 : 0, border_color=color.new(color.white, 40))
 // v67: Ringkas hanya baris inti; peta baris sumber -> baris tampil
 f_ringRow(row) => row == 0 ? 0 : row == 1 ? 1 : row == 2 ? 2 : row == 4 ? 3 : row == 9 ? 4 : row == 13 ? 5 : -1
 f_cellBg(col) =>
@@ -1644,6 +1717,7 @@ f_rowBig(row, name, value, col, note) =>
         table.cell(dash, 1, dispRow, value, text_color=color.white, text_size=dashBigSize, bgcolor=f_cellBg(col))
 f_pct(x) => (x >= 0 ? "+" : "") + str.tostring(x, "#.0") + "%"
 f_price(x) => str.tostring(math.round(x), "#,###")
+f_dist(lv) => lv > 0 ? f_pct((close / lv - 1) * 100) : "—"
 
 if showDash and barstate.islast
     boGateBuy = score >= 55 and adxVal >= adxMin and not blockedBuy
@@ -1757,3 +1831,19 @@ if showDash and barstate.islast
     linTxt = not inLin ? "Mati (grup 12)" : linDirTxt + " " + (linSlopePct >= 0 ? "+" : "") + str.tostring(linSlopePct, "#.000") + "%/bar · R² " + str.tostring(linR2, "#.00") + "\nharga " + (close >= nz(linEnd, close) ? "di atas" : "di bawah") + " garis " + (linDistPct >= 0 ? "+" : "") + str.tostring(linDistPct, "#.0") + "%" + (linR2 < 0.30 ? " · fit lemah" : "")
     linNoteTxt = not inLin ? "Konteks, bukan pemicu" : linR2 < 0.30 ? "fit lemah, jangan baca tren" : "Konteks, bukan pemicu entry"
     f_row(13, "Tren Linear", linTxt, not inLin ? color.white : linDirTxt == "Naik" ? color.lime : linDirTxt == "Turun" ? color.red : color.yellow, linNoteTxt)
+    // v69 baris 14-15 (ringkas): Siklus/Wave gabungan + Fundamental
+    phaseTxt = na(daysPeak) or na(ddAthPct) ? "fase belum terbaca" : daysPeak > 406 and ddAthPct <= -60 ? "AKHIR BEAR/ZONA DASAR" : daysPeak > 180 and ddAthPct <= -40 ? "BEAR LANJUT" : ddAthPct >= -20 ? "DEKAT PUNCAK" : "TRANSISI"
+    // Uji aturan Elliott impuls turun 1-5 dari anchor pivot:
+    wvL1 = wvP0 - wvP1
+    wvL3 = wvP2 - wvP3
+    wvL5 = wvP4 - nz(low26w, close)
+    wvRule2 = wvP2 < wvP0
+    wvRule3 = not (wvL3 < wvL1 and wvL3 < wvL5)
+    wvRule4 = wvP4 <= wvP1
+    wvImpulseOk = wvRule2 and wvRule3 and wvRule4
+    wvFailTxt = (not wvRule3 ? "W3 terpendek" : "") + (not wvRule3 and not wvRule4 ? "+" : "") + (not wvRule4 ? "W4 overlap" : "") + (not wvRule2 ? "W2 lewat awal" : "")
+    waveTxt = close > wvP4 ? "Wave: struktur bear BATAL (>P4)" : wvImpulseOk ? "Wave turun: 5/5? leg terakhir" : "Wave: C turun (5 gagal: " + wvFailTxt + ") — leg akhir?"
+    cycleTxt = not inCycleRow ? "Mati (grup 13)" : "Halving +" + str.tostring(daysHalving) + "h · puncak +" + (na(daysPeak) ? "—" : str.tostring(daysPeak)) + "h · DD " + (na(ddAthPct) ? "—" : f_pct(ddAthPct)) + " · MA200W " + (na(ma200wPct) ? "—" : f_pct(ma200wPct)) + "\n" + phaseTxt + " (peta waktu) · " + waveTxt + "\nbatal W-close >" + f_price(wvP4) + " · reclaim >" + f_price(wvReclaim)
+    f_row(14, "Siklus/Wave", cycleTxt, phaseTxt == "AKHIR BEAR/ZONA DASAR" ? color.yellow : color.white, "Otomatis + pivot wave ter audit")
+    fundTxt = not inCycleRow ? "Mati (grup 13)" : fundStale ? "⚠ data fundamental basi " + str.tostring(fundAgeDays) + " hari — perbarui grup 13\nETF " + f_dist(etfCost) + " • MSTR " + f_dist(mstrCost) + " • Miner " + f_dist(minerCost) + " • Realized " + f_dist(realizedPx) : "ETF " + f_dist(etfCost) + " • MSTR " + f_dist(mstrCost) + " • Miner " + f_dist(minerCost) + " • Realized " + f_dist(realizedPx) + "\nKuantum: " + quantumTxt + " · data " + str.format_time(fundDate, "dd MMM yyyy", "Asia/Jakarta")
+    f_row(15, "Fundamental", fundTxt, fundStale ? color.red : color.yellow, "Manual bertanggal, bukan live/pemicu")
