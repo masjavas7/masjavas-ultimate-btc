@@ -62,7 +62,7 @@ Baca berurutan, pisahkan empat hal yang dulu tercampur:
   tembus bervolume lemah tetap "lemah" walau retest bertahan.
 
 Detail: `references/decision-protocol.md`, `references/btc-liquidity.md`,
-`references/btc-indicators.md`, `references/indicator-v68.md`.
+`references/btc-indicators.md`, `references/indicator-v69.md`.
 
 ### 2. Konteks pasar (tiga lapis, fakta vs dugaan)
 - **Teknikal:** langkah 1 + volume relatif (≥1,5× tembus lebih kredibel;
@@ -150,7 +150,7 @@ Backtest historis v50 (fee 0,04%, slippage 100 tick, 1.200 bar): 4H +9,67%
 win 42,86% PF 1,51 DD 5,00% (42 trade); 1D +8,04% win 36,54% PF 1,408
 DD 4,81% (52 trade) — sampel kecil, bukan janji, belum termasuk tangga
 entry v66/v67. Verdict visual owner v67 + paper record: belum terbukti.
-Detail: `references/indicator-v68.md`.
+Detail: `references/indicator-v69.md`.
 
 ## Referensi
 
@@ -160,11 +160,11 @@ Detail: `references/indicator-v68.md`.
 | `references/risk-and-sizing.md` | Sizing, R-multiple, expectancy, drawdown, kill switch, biaya |
 | `references/validation-backtest.md` | Backtest jujur, walk-forward, purging/embargo, DSR/PBO, anti-overfit |
 | `references/journal-and-review.md` | Skema jurnal, metrik review, aturan iterasi |
-| `references/indicator-v68.md` | Cara membaca indikator v68 + batas buktinya |
+| `references/indicator-v69.md` | Cara membaca indikator v69 + batas buktinya |
 | `references/btc-focus.md` | Kerangka BTC, sesi WIB, multi-timeframe |
 | `references/btc-liquidity.md` | Peta likuiditas, sweep/displacement/FVG/OB |
 | `references/btc-indicators.md` | Set indikator ramping, satu per peran |
-| `references/btc-three-layers.md` | Teknikal + fundamental/makro/ETF + news |
+| `references/btc-three-layers.md` | Teknikal + fundamental/makro/ETF + checklist fundamental + protokol baca posisi paus/whale + snapshot bertanggal |
 | `references/btc-halving-mining.md` | Siklus halving, miner, on-chain (bertanggal) |
 | `references/professional-addendum.md` | Debat bull/bear, grading, asal-usul pola adopsi |
 | `references/method.md` + `data-sources.md` | Lampiran saham AS (hanya bila diminta) |
