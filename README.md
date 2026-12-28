@@ -5,13 +5,13 @@ tegas, tangga entry bertenggat, dan risiko terhitung dalam satu script
 Pine. Dibangun *paper-first*: alat bantu keputusan dan belajar, bukan
 order otomatis dan bukan jaminan profit.
 
-![Versi indikator](https://img.shields.io/badge/indikator-v67-blue)
+![Versi indikator](https://img.shields.io/badge/indikator-v68-blue)
 ![Skill](https://img.shields.io/badge/skill_day--trader-v2.0-green)
 ![Pine](https://img.shields.io/badge/Pine-v6-purple)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-lightgrey)
 
 > Riwayat lengkap tiap versi ada di [CHANGELOG.md](CHANGELOG.md).
-> README ini hanya menggambarkan keadaan versi kini (v67 + skill v2.0).
+> README ini hanya menggambarkan keadaan versi kini (v68 + skill v2.0).
 
 ## Urutan wajib untuk agent
 
@@ -35,7 +35,7 @@ sebagai perintah order.
 3. Klik **Save**, beri nama persis `MASJAVAS ULTIMATE BTC`, lalu
    **Add to chart**. Pastikan tepat **1 instance** di chart; hapus
    duplikat lama dulu bila batas indikator plan menolak.
-4. Setting bawaan v67: tabel **Lengkap**, posisi **Kanan Atas**, ukuran
+4. Setting bawaan v68: tabel **Lengkap**, posisi **Kanan Atas**, ukuran
    **Kecil**; panel volume **Kiri Bawah**, ukuran **Kecil**; preset
    **Bersih**, Pivot **Otomatis**.
 5. Verifikasi lewat snapshot TradingView dan baca sendiri: dashboard
@@ -48,7 +48,7 @@ tergantikan), maks 2 indikator di chart, dan **alert aktif 0** — alert
 di script bersifat penanda paper, jangan dijanjikan terkirim. Script
 menghitung 1.200 bar terakhir agar ringan di semua timeframe.
 
-## Cara membaca (v67)
+## Cara membaca (v68)
 
 Tabel **2 kolom vertikal sempit di kanan** (nama | nilai), 14 baris di
 mode Lengkap, 6 baris inti di mode Ringkas, bisa disembunyikan. Panel
@@ -60,22 +60,37 @@ volume melayang kiri bawah. Baca berurutan:
    1/3–3/3 dan batas candle — menunggu adalah keputusan bertenggat.
 2. **Arah / Lokasi / Pemicu / Penghambat** — empat hal terpisah. Skor
    0–100 adalah ringkasan konfluensi, **bukan probabilitas** naik.
-3. **Breakout** — satu vonis tegas: `SAH` (close menembus + volume
-   ≥1,0×), `LEMAH` (close menembus, volume sepi — retest tidak
-   menaikkannya jadi sah), `DITOLAK` (wick tembus, close kembali),
-   `GAGAL`, atau `BELUM`. Wick dan candle berjalan bukan konfirmasi.
+3. **Status (dua lapis, v68)** — lapis **BERJALAN** bergerak per
+   tick: `↓ TEMBUS BERJALAN S1 48.659 (-0,24%) • resmi BELUM`
+   (atau jarak % ke level terdekat bila belum tembus), dan lapis
+   **RESMI** candle tutup: `SAH` (close menembus + volume ≥1,0×),
+   `LEMAH` (close menembus, volume sepi — retest tidak
+   menaikkannya jadi sah), `DITOLAK`, `GAGAL`, atau `BELUM`.
+   Baris KEPUTUSAN diberi awalan `⚡BERJALAN` bila tembus berjalan
+   belum/berlawanan vonis resmi. Tembus berjalan adalah peringatan
+   dini, **bukan** konfirmasi; keputusan resmi tidak berubah oleh
+   tick (anti-repaint).
 4. **Risiko** — sinkron keputusan: rencana tahap, batal di mana, target
    tembok berikut, qty, dan risiko uang dari modal/risiko% yang diatur.
-5. **Volume** — rasio vs rata-rata 20/50: <0,5× chop, ≥1,0× tembus
-   kredibel, ≥1,5× kuat, klimaks ≥2,5×. **Kapitulasi/Euforia x/5**
+5. **Volume** — rasio **berjalan pro-rata waktu** candle (awal
+   candle tidak lagi tampil 0,01× menyesatkan) + mentah + tutup
+   lalu; gerbang resmi tetap volume candle tutup ≥1,0×. Rasio vs
+   rata-rata 20/50: <0,5× chop, ≥1,0× tembus kredibel, ≥1,5×
+   kuat, klimaks ≥2,5×. **Kapitulasi/Euforia x/5**
    baru berarti lelah pada ≥4/5 di zona SIAP.
-6. **Tren Linear** — regresi linear berlabel arah dan kemiringan %/bar;
+6. **Strip multi-timeframe + skor dua lapis (v68)** — baris
+   Tren/MTF memuat status berjalan 5m/15m/30m/1h/4h/1D/1W
+   sekaligus (arah candle berjalan + tembus Donchian20 per TF, konteks bukan
+   vonis resmi TF itu); baris Kekuatan menulis `Skor resmi X •
+   berjalan Y`; label kecil `TEMBUS BERJALAN` muncul di candle
+   berjalan sebagai pengganti alert (akun Basic alert aktif 0).
+7. **Tren Linear** — regresi linear berlabel arah dan kemiringan %/bar;
    konteks arah, bukan pemicu entry sendiri. Label sesi hanya nama
    (Asia/London/New York), tanda masa lalu dibatasi 30 bar.
 
 Aturan keputusan lengkapnya ada di skill:
 [`decision-protocol.md`](skills/day-trader/references/decision-protocol.md)
-dan [`indicator-v67.md`](skills/day-trader/references/indicator-v67.md).
+dan [`indicator-v68.md`](skills/day-trader/references/indicator-v68.md).
 
 ## Fitur
 
@@ -127,10 +142,10 @@ python3 -m unittest discover -s skills/day-trader/tests -v
 
 | File | Isi |
 |---|---|
-| `MASJAVAS-ULTIMATE-BTC.pine` | Indikator utama v67 |
+| `MASJAVAS-ULTIMATE-BTC.pine` | Indikator utama v68 |
 | `MASJAVAS-ULTIMATE-BTC-STRATEGY.pine` | Strategi pendamping backtest |
 | `skills/day-trader/` | Skill trading v2.0 + referensi + perkakas + tes |
-| `CHANGELOG.md` | Riwayat versi v50–v67 + skill v2.0 |
+| `CHANGELOG.md` | Riwayat versi v50–v68 + skill v2.0 |
 | `SARAN-PERBAIKAN.md` | Roadmap: temuan, yang belum terbukti, ide berikut |
 | `JURNAL-PAPER-TRADING.md` | Jurnal paper |
 
@@ -138,7 +153,7 @@ python3 -m unittest discover -s skills/day-trader/tests -v
 
 Alat edukasi dan bantu keputusan paper. Bukan nasihat keuangan, bukan
 sinyal beli/jual, bukan prediksi harga. Stop adalah rencana, bukan
-jaminan fill. Verdict visual pemilik atas v67 dan paper record jangka
+jaminan fill. Verdict visual pemilik atas v68 dan paper record jangka
 panjang belum terbukti — keduanya dicatat terbuka di
 [`SARAN-PERBAIKAN.md`](SARAN-PERBAIKAN.md).
 
