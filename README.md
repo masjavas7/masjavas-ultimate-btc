@@ -5,13 +5,13 @@ tegas, tangga entry bertenggat, dan risiko terhitung dalam satu script
 Pine. Dibangun *paper-first*: alat bantu keputusan dan belajar, bukan
 order otomatis dan bukan jaminan profit.
 
-![Versi indikator](https://img.shields.io/badge/indikator-v68-blue)
+![Versi indikator](https://img.shields.io/badge/indikator-v69-blue)
 ![Skill](https://img.shields.io/badge/skill_day--trader-v2.0-green)
 ![Pine](https://img.shields.io/badge/Pine-v6-purple)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-lightgrey)
 
 > Riwayat lengkap tiap versi ada di [CHANGELOG.md](CHANGELOG.md).
-> README ini hanya menggambarkan keadaan versi kini (v68 + skill v2.0).
+> README ini hanya menggambarkan keadaan versi kini (v69 + skill v2.0).
 
 ## Urutan wajib untuk agent
 
@@ -35,7 +35,7 @@ sebagai perintah order.
 3. Klik **Save**, beri nama persis `MASJAVAS ULTIMATE BTC`, lalu
    **Add to chart**. Pastikan tepat **1 instance** di chart; hapus
    duplikat lama dulu bila batas indikator plan menolak.
-4. Setting bawaan v68: tabel **Lengkap**, posisi **Kanan Atas**, ukuran
+4. Setting bawaan v69: tabel **Lengkap**, posisi **Kanan Atas**, ukuran
    **Kecil**; panel volume **Kiri Bawah**, ukuran **Kecil**; preset
    **Bersih**, Pivot **Otomatis**.
 5. Verifikasi lewat snapshot TradingView dan baca sendiri: dashboard
@@ -48,9 +48,9 @@ tergantikan), maks 2 indikator di chart, dan **alert aktif 0** — alert
 di script bersifat penanda paper, jangan dijanjikan terkirim. Script
 menghitung 1.200 bar terakhir agar ringan di semua timeframe.
 
-## Cara membaca (v68)
+## Cara membaca (v69)
 
-Tabel **2 kolom vertikal sempit di kanan** (nama | nilai), 14 baris di
+Tabel **2 kolom vertikal sempit di kanan** (nama | nilai), 16 baris di
 mode Lengkap, 6 baris inti di mode Ringkas, bisa disembunyikan. Panel
 volume melayang kiri bawah. Baca berurutan:
 
@@ -90,7 +90,16 @@ volume melayang kiri bawah. Baca berurutan:
 
 Aturan keputusan lengkapnya ada di skill:
 [`decision-protocol.md`](skills/day-trader/references/decision-protocol.md)
-dan [`indicator-v68.md`](skills/day-trader/references/indicator-v68.md).
+7. **Siklus + Fundamental (v69, konteks saja)** — baris Siklus
+   otomatis: hari sejak halving 20 Apr 2024 + sejak puncak ATH,
+   drawdown dari ATH, jarak ke MA200 mingguan (nilai MA manual bertanggal, jarak live), fase peta waktu
+   (mis. AKHIR BEAR/ZONA DASAR — bukan vonis). Baris Fundamental
+   dari input manual bertanggal (grup 13: ETF/Strategy/miner/
+   realized/status kuantum) karena data
+   luar itu tidak ada di Pine — bukan live, peringatan basi
+   >14 hari; garis levelnya toggle default OFF. Lapisan ini
+   konteks/penghambat, tidak mengubah skor/gerbang/keputusan.
+dan [`indicator-v69.md`](skills/day-trader/references/indicator-v69.md).
 
 ## Fitur
 
@@ -142,10 +151,10 @@ python3 -m unittest discover -s skills/day-trader/tests -v
 
 | File | Isi |
 |---|---|
-| `MASJAVAS-ULTIMATE-BTC.pine` | Indikator utama v68 |
+| `MASJAVAS-ULTIMATE-BTC.pine` | Indikator utama v69 |
 | `MASJAVAS-ULTIMATE-BTC-STRATEGY.pine` | Strategi pendamping backtest |
 | `skills/day-trader/` | Skill trading v2.0 + referensi + perkakas + tes |
-| `CHANGELOG.md` | Riwayat versi v50–v68 + skill v2.0 |
+| `CHANGELOG.md` | Riwayat versi v50–v69 + skill v2.0 |
 | `SARAN-PERBAIKAN.md` | Roadmap: temuan, yang belum terbukti, ide berikut |
 | `JURNAL-PAPER-TRADING.md` | Jurnal paper |
 
@@ -153,7 +162,7 @@ python3 -m unittest discover -s skills/day-trader/tests -v
 
 Alat edukasi dan bantu keputusan paper. Bukan nasihat keuangan, bukan
 sinyal beli/jual, bukan prediksi harga. Stop adalah rencana, bukan
-jaminan fill. Verdict visual pemilik atas v68 dan paper record jangka
+jaminan fill. Verdict visual pemilik atas v69 dan paper record jangka
 panjang belum terbukti — keduanya dicatat terbuka di
 [`SARAN-PERBAIKAN.md`](SARAN-PERBAIKAN.md).
 
