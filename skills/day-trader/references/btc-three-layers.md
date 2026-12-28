@@ -77,3 +77,119 @@ Cara pakai: rangkum empat kelompok dalam kotak **Penghambat**
 tanggal data. Dua kelompok atau lebih "menekan" = turunkan grade
 rencana paper satu tingkat dan perkecil tahap 1; tidak ada
 kelompok yang boleh menaikkan grade sendirian.
+
+5. **Pemegang terbesar / negara (mis. El Salvador):** kepemilikan,
+   rata-rata beli vs harga, untung/rugi belum terealisasi, perilaku
+   akumulasi/distribusi alamat besar + saldo exchange (catatan:
+   perpindahan antar alamat sendiri bukan pembelian; kustodian/
+   exchange memegang titipan nasabah, bukan posisi sendiri).
+6. **Kuantum (risiko ekor):** yang terancam tanda tangan ECDSA/
+   Schnorr pada koin yang kunci publiknya terekspos on-chain,
+   BUKAN mining SHA-256. Periksa: estimasi exposed supply, status
+   proposal pasca-kuantum (BIP-360/361), jadwal proposal developer,
+   pergerakan koin dorman/migrasi alamat terekspos. Belum ada kunci
+   terbobol = sentimen/risiko jangka panjang, bukan pemicu.
+
+## Snapshot diskusi 28 Des 2026 (BASI — verifikasi ulang sebelum kutip)
+
+Harga acuan ±48.500 (28 Des pagi WIB). Semua angka di bawah
+snapshot bertanggal, bukan fakta abadi:
+
+- **Siklus:** halving 20 Apr 2024; puncak 6 Okt 2025 (126.198,
+  +534 hari); low sejauh ini 5 Des 2026 ±40.864 (+425 hari dari
+  puncak, drawdown ±68%) vs dasar siklus lama 364–406 hari dan
+  77–84% — waktu sudah lewat batas lama, kedalaman lebih dangkal.
+- **ETF:** avg cost ±80.400 (rugi ±40%); outflow Nov 2026
+  ±$6,2 M, Des s.d. 21 ±$1,9 M, Okt–Des ±$8,5 M (Farside/SoSoValue
+  via pemberitaan).
+- **Strategy:** 855.000 BTC, avg 75.340 (rugi belum terealisasi
+  ±$22,9 M), cadangan dolar ±$3,66 M — penahan, bukan penjual
+  terpaksa dekat.
+- **Miner:** biaya produksi 67.000–86.000 (tengah 75.500
+  CoinShares), hashprice rekor rendah ±$19–21/PH/s/hari,
+  difficulty turun 7,18% (12 Des) dan diperkirakan turun lagi,
+  10 miner publik menjual ±99.100 BTC sepanjang 2026, deposit
+  miner ke exchange turun ±75% sesudah 5 Des.
+- **El Salvador/Bukele:** 7.876 BTC (26 Des), avg ±56.024, rugi
+  kertas ±13%; pembelian harian sebagian donasi swasta, IMF
+  membatasi akumulasi.
+- **Pemegang terbesar:** Satoshi ±1,09 jt BTC dorman; kustodian
+  Coinbase/Binance/BlackRock titipan nasabah; alamat ≥1.000 BTC
+  menambah ±132.673 BTC/30 hari (metode bisa terkontaminasi
+  perpindahan internal); whale derivatif masih mayoritas short.
+- **Kuantum:** exposed supply ±6,36–7,26 jt BTC (31,6–36,1%);
+  rekor ±70 logical qubit vs kebutuhan ±2.330 untuk kurva 256-bit;
+  BIP-360/361 masih draft; 9 developer inti memprioritaskan tanda
+  tangan pasca-kuantum, proposal ditargetkan akhir Jan 2027;
+  ±1,73 jt koin pindah keluar alamat terekspos dalam 30 hari.
+- **Wave:** aturan + pivot + uji Elliott ada di indicator-v69.md
+  (label jujur C turun — leg akhir?, bukan 5/5; batal weekly
+  close >87.364, reclaim awal >55.130).
+- **Ditunda (keputusan owner 28 Des 2026):** deteksi chart
+  pattern TIDAK diimplementasikan sampai v69 dinilai owner —
+  rencana v70, bukan fitur v69. Jangan klaim pola itu ada di
+  indikator.
+
+## Rencana v70 — chart pattern (belum diimplementasikan)
+
+Klarifikasi owner 28 Des 2026 11:00 WIB. Selesaikan + nilai v69
+dulu; pola menyusul sebagai v70 terpisah dengan backup + verifikasi
+semua timeframe seperti biasa.
+
+- **Daftar pola:** head & shoulders, inverse H&S, double
+  top/bottom, triple top/bottom, bull/bear flag, pennant,
+  cup & handle (wedge/engulfing weekly boleh menyusul bila terbukti
+  berguna, bukan sekaligus).
+- **Status tiap pola wajib eksplisit:** MEMBENTUK (belum
+  terkonfirmasi) / TERKONFIRMASI (neckline tembus candle tutup +
+  volume) / GAGAL (invalidasi kena). Pola membentuk tidak boleh
+  dibaca sebagai sinyal.
+- **Tampilan:** maks 1–2 pola terkuat per timeframe, garis
+  neckline + target measured move + level invalidasi, label
+  ringkas nama pola + status; toggle on/off, default mengikuti
+  verdict owner saat v70 dinilai. Tabel tidak ditambah baris
+  tanpa membuang/menggabung baris lain (anti tumpang tindih).
+- **Aturan:** deteksi dari pivot terkonfirmasi (anti-repaint),
+  konteks/penghambat dulu — tidak mengubah skor/gerbang/
+  keputusan sampai terbukti di jurnal paper/backtest.
+
+## Protokol baca posisi paus/whale (cara pakai ulang)
+
+Tujuan: membaca siapa memegang, siapa menekan, siapa menahan —
+sebagai konteks/penghambat, BUKAN pemicu. Selalu bertanggal +
+bersumber + jendela waktu disebut (7/30/90 hari); snapshot lama
+tidak boleh dikutip sebagai keadaan kini.
+
+| Kelompok | Yang diukur | Sumber/jendela | Jebakan metode |
+|---|---|---|---|
+| Satoshi/dorman | saldo, pergerakan koin tua (>5 thn) | on-chain, 30 hari | migrasi alamat ≠ jual; cek tujuan exchange atau bukan |
+| Kustodian exchange/ETF | saldo titipan, arus masuk/keluar | exchange balance, ETF flows harian/mingguan | titipan nasabah BUKAN posisi sendiri; jangan hitung untung/rugi kustodian |
+| Strategy/treasury korporat | kepemilikan, avg cost, unrealized, kas/utang | filing berkala | avg cost basi antar filing; ditahan ≠ lantai harga |
+| Negara (El Salvador/Bukele) | kepemilikan, avg cost, sumber dana beli | tracker resmi + IMF | donasi swasta bisa menyamar sebagai beli negara |
+| LTH vs STH | cost basis tiap kohort, supply in profit/loss, SOPR | on-chain, mingguan | migrasi alamat mereset umur koin, menggeser kohort |
+| Alamat akumulasi | saldo alamat yang hanya menerima | on-chain, 30 hari | definisi antar penyedia beda; bandingkan sumber sama |
+| Saldo exchange | total + arus bersih 7/30 hari | on-chain | pindah antar exchange/kustodian ≠ jual/beli |
+| Derivatif whale | long vs short, funding, likuidasi | venue derivatif, harian | satu venue ≠ seluruh pasar; posisi bisa hedge spot |
+
+Cara menyimpulkan (wajib dua sisi):
+1. **Akumulasi vs distribusi:** saldo kelompok naik + saldo
+   exchange turun + arus ETF membaik = akumulasi; kebalikannya
+   distribusi. Satu metrik saja tidak cukup — minimal dua sumber
+   searah, dan singkirkan transfer internal (contoh jebakan:
+   kelompok tampak +517 ribu BTC, sesudah dibersihkan +35 ribu).
+2. **Tangan lemah ke tangan kuat:** kohort rugi (STH/ETF di bawah
+   cost basis) menjual sementara LTH/alamat akumulasi menyerap =
+   perpindahan khas akhir bear; sebaliknya di puncak.
+3. **Penjual terpaksa vs penahan:** rugi dalam + kas tipis/utang
+   dekat/biaya operasional di atas harga (miner) = terpaksa;
+   rugi dalam + kas tebal + tetap membeli = penahan. Hanya
+   penjual terpaksa yang menekan harga tanpa peduli level.
+4. **Spot vs derivatif berlawanan** (spot akumulasi, derivatif
+   short) = belum konsensus; tulis apa adanya, jangan pilih satu.
+5. Hasil akhir masuk kotak Penghambat: mendukung/netral/menekan
+   per kelompok + tanggal. ≥2 kelompok menekan = grade turun.
+   Paus tidak pernah jadi alasan entry sendirian; pemicu tetap
+   candle tertutup + tangga bertenggat.
+
+Contoh terisi: snapshot 28 Des 2026 di atas (bertanggal, basi
+sesudahnya — isi ulang dengan data baru tiap analisis).
