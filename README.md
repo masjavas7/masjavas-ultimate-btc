@@ -5,13 +5,16 @@ tegas, tangga entry bertenggat, dan risiko terhitung dalam satu script
 Pine. Dibangun *paper-first*: alat bantu keputusan dan belajar, bukan
 order otomatis dan bukan jaminan profit.
 
-![Versi indikator](https://img.shields.io/badge/indikator-v70-blue)
+![Versi indikator](https://img.shields.io/badge/indikator-v71-blue)
 ![Skill](https://img.shields.io/badge/skill_day--trader-v2.0-green)
 ![Pine](https://img.shields.io/badge/Pine-v6-purple)
 ![Lisensi](https://img.shields.io/badge/lisensi-MIT-lightgrey)
 
 > Riwayat lengkap tiap versi ada di [CHANGELOG.md](CHANGELOG.md).
-> README ini hanya menggambarkan keadaan versi kini (v70 + skill v2.0).
+> README ini hanya menggambarkan keadaan versi kini (v71 + skill v2.0).
+> v71 menambah chart pattern konteks (double bottom + inverse H&S +
+> cermin atas, 1h/4h/1D) di baris Pola/Linear; pola membentuk tidak
+> mengubah aksi/checklist, jurnal di `pattern-journal.md`.
 
 ## Urutan wajib untuk agent
 
