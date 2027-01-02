@@ -4,6 +4,29 @@ Riwayat versi indikator dan skill. README hanya menggambarkan versi kini;
 semua catatan rilis lama dipindah utuh ke sini pada 28 Des 2026 tanpa
 mengubah isinya. Rilis berikutnya cukup menambah satu entri di atas.
 
+## v70 (2 Jan 2027) — kartu aksi + narasi + checklist
+
+Mandat owner 08:15 WIB: indikator tidak bisa menjelaskan seperti
+penjelasan lisan; user bingung harus sell/buy/entry untuk trading
+skala harian. Chart pattern menyusul sesudah v70 dinilai:
+
+1. **Kartu AKSI** lampu warna paling atas: belum pegang =
+   🔴 JANGAN ENTRY — TUNGGU / 🟡 SIAP / 🟢 BUY 1/3 SEKARANG +
+   entry/stop/target; sudah pegang (input grup 8) = 🟡 TAHAN /
+   🟢 TAMBAH 1/3 / 🔴 KELUAR.
+2. **Narasi 3 kalimat** bahasa polos: kondisi TF penentu
+   1h/4h/1D + 1W, kenapa, tunggu apa + jam tutup penentu +
+   hitung mundur + level batal.
+3. **Checklist x/5** + **kalau-maka 3 baris**. Aksi skala harian
+   deterministik hanya dari TF penentu candle tutup (Donchian20),
+   sama di semua TF chart; pemetaan eksplisit di header script +
+   indicator-v70.md. Mengganti baris ARAH/KEPUTUSAN/Kekuatan/
+   Level/Syarat — total tetap 16 Lengkap / 6 Ringkas (Ringkas:
+   AKSI, NARASI, CHECKLIST, KALAU-MAKA, Risiko, Siklus/Wave).
+4. Skor/gerbang/tangga/keputusan resmi TF chart tidak diubah;
+   kartu aksi lapisan baca long-only (SELL resmi = JANGAN ENTRY
+   bagi belum pegang, bukan short).
+
 ## v69 (28 Des 2026) — siklus otomatis + fundamental manual bertanggal
 
 Mandat owner 10:41 WIB: lengkapi indikator dengan konteks periode
