@@ -188,6 +188,29 @@
 // diuji kode: W2 vs awal W1, W3 terpendek, W4 overlap W1);
 // fundamental diringkas. Wave konteks saja, bukan vonis bottom.
 //
+// v70 (mandat owner 2 Jan 2027 08:15 WIB, kejelasan saja):
+// KARTU AKSI lampu warna paling atas (merah JANGAN ENTRY /
+// kuning SIAP / hijau BUY 1/3; mode sudah pegang: TAHAN /
+// TAMBAH 1/3 / KELUAR) + NARASI 3 kalimat (kondisi TF penentu
+// skala harian 1h/4h/1D + 1W konteks, kenapa, tunggu apa +
+// jam tutup penentu + hitung mundur + level batal) +
+// CHECKLIST syarat x/5 + tabel KALAU-MAKA 3 baris. Mengganti
+// baris ARAH/KEPUTUSAN/Kekuatan/Level/Syarat, total baris
+// tetap 16 Lengkap / 6 Ringkas. Aksi skala harian diturunkan
+// deterministik HANYA dari TF penentu 1h/4h/1D (candle tutup,
+// Donchian20) agar sama di semua TF chart; pemetaan eksplisit:
+// hijau = tembus/reclaim tertutup + retest bertahan terbukti
+// (low candle tutup menyentuh level+0,3%, tutup tetap di atas)
+// + checklist >=4/5; kuning = checklist >=3/5 atau tembus/
+// reclaim tertutup belum retest (SIAP — MENUNGGU RETEST);
+// merah = selain itu. Reclaim level breakdown oleh tutup 1h
+// wajib menaikkan aksi dari merah (temuan owner 2 Jan 09:02). Sudah
+// pegang: KELUAR = breakdown tertutup 1h DAN 4h; TAMBAH =
+// syarat hijau; selain itu TAHAN. Skor/gerbang/tangga/
+// keputusan resmi TF chart TIDAK diubah; kartu aksi adalah
+// lapisan baca skala harian, long-only (SELL resmi dibaca
+// JANGAN ENTRY bagi yang belum pegang, bukan short).
+//
 // Mode tampilan (preset):
 //   Bersih      = EMA, SuperTrend, Pivot, VWAP, volume, zona volume S/R, zona sesi, dashboard
 //   Trader      = Bersih + PDH/PDL/PWH/PWL, EQ, divergensi
@@ -264,7 +287,8 @@ riskPct     = input.float(1.0, "Risiko per sinyal (% modal, maks 2)", minval=0.1
 
 // ── 8. Dashboard ───────────────────────────────────────────────────
 grpDash = "8. Tabel & Panel (lipat / pindah / kecilkan)"
-dashMode = input.string("Lengkap", "Mode tabel keputusan", options=["Lengkap", "Ringkas", "Sembunyi"], group=grpDash, tooltip="Tabel 2 kolom sempit di samping kanan. Lengkap = 16 baris (v69 +Siklus +Fundamental). Ringkas = 6 baris inti (ARAH, KEPUTUSAN, Kekuatan/Skor, Syarat, Risiko, Tren Linear). Sembunyi = tabel hilang, chart bersih.")
+dashMode = input.string("Lengkap", "Mode tabel keputusan", options=["Lengkap", "Ringkas", "Sembunyi"], group=grpDash, tooltip="Tabel 2 kolom sempit di samping kanan. Lengkap = 16 baris (v70 kartu aksi + narasi + checklist + kalau-maka di atas). Ringkas = 6 baris inti (AKSI, NARASI, CHECKLIST, KALAU-MAKA, Risiko, Siklus/Wave). Sembunyi = tabel hilang, chart bersih.")
+posMode = input.string("Belum pegang", "Mode posisi (kartu aksi)", options=["Belum pegang", "Sudah pegang"], group=grpDash, tooltip="Belum pegang: kartu aksi JANGAN ENTRY / SIAP / BUY 1/3. Sudah pegang: TAHAN / TAMBAH 1/3 / KELUAR. Aksi skala harian dari TF penentu 1h/4h/1D, long-only, paper.")
 dashPos  = input.string("Kanan Atas", "Posisi tabel keputusan", options=["Kanan Atas", "Kiri Atas", "Kanan Bawah", "Kiri Bawah", "Tengah Atas"], group=grpDash)
 dashSize = input.string("Kecil", "Ukuran tabel keputusan", options=["Kecil", "Sedang", "Besar"], group=grpDash, tooltip="Kecil = huruf dirapatkan, tabel lebih sempit. Sedang = bawaan terbaca. Besar = huruf paling besar.")
 volShow  = input.bool(true, "Panel volume melayang tampil", group=grpDash, tooltip="Matikan untuk menyembunyikan panel VOLUME 30 BAR.")
@@ -1496,6 +1520,33 @@ mtf4h = request.security(syminfo.tickerid, "240", f_mtfStatus())
 mtf1d = request.security(syminfo.tickerid, "D", f_mtfStatus())
 mtf1w = request.security(syminfo.tickerid, "W", f_mtfStatus())
 mtfStrip = "5m" + mtf5m + " 15m" + mtf15m + " 30m" + mtf30m + " 1h" + mtf1h + " 4h" + mtf4h + " 1D" + mtf1d + " 1W" + mtf1w
+// v70 TF penentu skala harian: keadaan candle TUTUP terakhir TF
+// itu (anti-repaint), Donchian20 sebelum candle tutup tersebut.
+// code: 2 breakout, 1 naik, 0 netral, -1 turun, -2 breakdown.
+f_penentu() =>
+    donHiPrior = ta.highest(high, 20)[2]
+    donLoPrior = ta.lowest(low, 20)[2]
+    c1 = close[1]
+    e20 = ta.ema(close, 20)[1]
+    donHi = ta.highest(high, 20)[1]
+    donLo = ta.lowest(low, 20)[1]
+    // Tren vs tengah Donchian20: EMA50 TF besar na dari chart TF
+    // kecil sehingga deskriptor narasi beda antar-TF (temuan v70
+    // snapshot pertama); Donchian TF penentu konsisten.
+    trend = c1 > (donHi + donLo) / 2 ? 1 : c1 < (donHi + donLo) / 2 ? -1 : 0
+    code = c1 > donHiPrior ? 2 : c1 < donLoPrior ? -2 : trend
+    lvl = code == 2 ? donHiPrior : code == -2 ? donLoPrior : na
+    volR = nz(volume[1] / ta.sma(volume, 20)[1], 0)
+    [mLine, mSig, mHist] = ta.macd(close, 12, 26, 9)
+    mom = (ta.rsi(close, 14)[1] > 50 ? 1 : 0) + (c1 > e20 ? 1 : 0) + (mHist[1] > 0 ? 1 : 0)
+    low20 = ta.lowest(low, 20)[1]
+    rej = high[1] > donHiPrior and c1 < donHiPrior ? donHiPrior : na
+    recLvl = ta.valuewhen(close[1] < ta.lowest(low, 20)[2], ta.lowest(low, 20)[2], 0)
+    [code, lvl, donHi, donLo, volR, mom, trend, low20, rej, c1, low[1], recLvl]
+[code1h, lvl1h, hi1h, lo1h, vol1h, mom1h, trend1h, low1h, rej1h, c1h, lowBar1h, rec1h] = request.security(syminfo.tickerid, "60", f_penentu())
+[code4h, lvl4h, hi4h, lo4h, vol4h, mom4h, trend4h, low4h, rej4h, c4h, lowBar4h, rec4h] = request.security(syminfo.tickerid, "240", f_penentu())
+[code1d, lvl1d, hi1d, lo1d, vol1d, mom1d, trend1d, low1d, rej1d, c1d, lowBar1d, rec1d] = request.security(syminfo.tickerid, "D", f_penentu())
+[code1w, lvl1w, hi1w, lo1w, vol1w, mom1w, trend1w, low1w, rej1w, c1w, lowBar1w, rec1w] = request.security(syminfo.tickerid, "W", f_penentu())
 // v68 label kecil tembus berjalan di candle berjalan (pengganti
 // alert): muncul saat tembus berjalan belum/berlawanan resmi,
 // hilang sendiri bila harga balik. Satu label terkelola.
@@ -1695,14 +1746,14 @@ if barstate.islast
                 array.push(fundLines, line.new(bar_index - 60, lv, bar_index + 15, lv, color=color.new(array.get(fundCols, i), 15), style=line.style_dashed))
                 array.push(fundLabels, label.new(bar_index + 15, lv, array.get(fundNames, i) + " " + str.tostring(math.round(lv), "#,###"), style=label.style_label_left, color=color.new(array.get(fundCols, i), 0), textcolor=color.white, size=size.small))
 
-// ═══ DASHBOARD (v69: Lengkap 16 baris; Ringkas 6) ═══════
+// ═══ DASHBOARD (v70: Lengkap 16 baris; Ringkas 6) ═══════
 dashRingkas = dashMode == "Ringkas"
 dashTxtSize  = dashSize == "Kecil" ? size.small : dashSize == "Besar" ? size.large : size.normal
 dashBigSize  = dashSize == "Kecil" ? size.normal : dashSize == "Besar" ? size.huge : size.large
 dashNoteSize = dashSize == "Kecil" ? size.small : size.normal
 var table dash = table.new(f_pos(dashPos), showDash ? 2 : 1, showDash ? (dashRingkas ? 6 : 16) : 1, bgcolor=showDash ? color.new(color.black, 0) : color.new(color.black, 100), border_width=showDash ? 2 : 0, border_color=color.new(color.white, 40))
 // v67: Ringkas hanya baris inti; peta baris sumber -> baris tampil
-f_ringRow(row) => row == 0 ? 0 : row == 1 ? 1 : row == 2 ? 2 : row == 4 ? 3 : row == 9 ? 4 : row == 13 ? 5 : -1
+f_ringRow(row) => row == 0 ? 0 : row == 1 ? 1 : row == 2 ? 2 : row == 3 ? 3 : row == 9 ? 4 : row == 14 ? 5 : -1
 f_cellBg(col) =>
     col == color.red ? color.rgb(153, 27, 27) : col == color.lime ? color.rgb(22, 101, 52) : col == color.yellow ? color.rgb(146, 64, 14) : color.rgb(31, 41, 55)
 f_row(row, name, value, col, note) =>
@@ -1718,6 +1769,8 @@ f_rowBig(row, name, value, col, note) =>
 f_pct(x) => (x >= 0 ? "+" : "") + str.tostring(x, "#.0") + "%"
 f_price(x) => str.tostring(math.round(x), "#,###")
 f_dist(lv) => lv > 0 ? f_pct((close / lv - 1) * 100) : "—"
+f_tfTxt(nm, code, lvl, trend, rej) =>
+    code == 2 ? nm + " breakout " + f_price(lvl) : code == -2 ? nm + (math.abs(close / lvl - 1) <= 0.007 ? " retest " + f_price(lvl) + " belum sah" : " breakdown " + f_price(lvl)) : not na(rej) ? nm + " ditolak " + f_price(rej) : trend == 1 ? nm + " naik" : trend == -1 ? nm + " turun" : nm + " netral"
 
 if showDash and barstate.islast
     boGateBuy = score >= 55 and adxVal >= adxMin and not blockedBuy
@@ -1764,25 +1817,61 @@ if showDash and barstate.islast
     nearTop = zoneName == "PREMIUM" and rsi >= 65 and kapSell < 4
     lokasiNote = nearBottom ? "LOKASI murah: dekat bottom, belum berbalik" : nearTop ? "LOKASI mahal: dekat puncak, belum berbalik" : zoneName == "DISCOUNT" ? "LOKASI murah: lokasi beli, tunggu pemicu" : zoneName == "PREMIUM" ? "LOKASI mahal: jangan kejar, lokasi jelek buat beli" : "LOKASI tengah: belum ada keunggulan lokasi"
     lokasiShort = nearBottom ? "LOKASI murah · dekat bottom" : nearTop ? "LOKASI mahal · dekat puncak" : zoneName == "DISCOUNT" ? "LOKASI murah" : zoneName == "PREMIUM" ? "LOKASI mahal · jangan kejar" : "LOKASI tengah"
-    f_rowBig(0, "ARAH · " + tfName, posisiTxt + (boDir != 0 and boRetestOk ? " + retest bertahan" : "") + "\n" + lokasiShort + (boNextIntra ? " · tembok berikut belum sah" : ""), decCol, "")
-    f_rowBig(1, "KEPUTUSAN", (dynWarn ? "⚡BERJALAN " + (dynDir == 1 ? "↑" : "↓") + " tembus " + dynLvlName + " " + f_price(dynLvl) + " (" + (dynPct >= 0 ? "+" : "") + str.tostring(dynPct, "#.00") + "%) — resmi belum\n" : "") + decision + "\n" + decisionNote + (barstate.isconfirmed ? "" : " · belum tutup"), dynWarn ? color.yellow : decCol, "")
-    // Meter kekuatan: jarak skor dari titik ragu 50
-    conf = math.round(math.abs(score - 50) * 2)
-    confBars = math.round(conf / 10)
-    meter = ""
-    for i = 1 to 10
-        meter += i <= confBars ? "█" : "░"
-    confTxt = conf >= 70 ? "Sangat kuat" : conf >= 45 ? "Kuat" : conf >= 25 ? "Sedang" : "Lemah/ragu"
-    scoreDelta = score - nz(score[1], score)
-    f_row(2, "Kekuatan/Skor", meter + " " + str.tostring(conf) + "% " + (score > 50 ? "NAIK" : score < 50 ? "TURUN" : "NETRAL") + " | Skor resmi " + str.tostring(math.round(barstate.isconfirmed ? score : nz(score[1], score))) + " • berjalan " + str.tostring(math.round(score)) + (scoreDelta > 0.5 ? " ▲+" + str.tostring(math.round(scoreDelta)) : scoreDelta < -0.5 ? " ▼" + str.tostring(math.round(scoreDelta)) : " ■0"), decCol, confTxt + " · bukan peluang menang | " + (score >= 60 ? "60+ kuat naik" : score <= 40 ? "40- kuat turun" : "Tengah/ragu"))
-    resDistPct = (nextRes - close) / close * 100
-    supDistPct = (nextSup - close) / close * 100
-    pivotDistPct = (pivotP - close) / close * 100
-    f_row(3, "Level/VWAP", "Atas " + f_price(nextRes) + " " + f_pct(resDistPct) + "\nBawah " + f_price(nextSup) + " " + f_pct(supDistPct) + " · VWAP D/W " + (na(vwapD) ? "—" : close > vwapD ? "Di atas" : "Di bawah") + " / " + (na(vwapW) ? "—" : close > vwapW ? "Di atas" : "Di bawah"), color.yellow, "Lokasi, bukan pemicu | VWAP vs harga rata-rata")
-    // Syarat keputusan berubah (kondisi pemicu berikutnya yang terukur)
-    syaratTxt = boDir != 0 ? ladderStage == 0 and ladderExpired ? "Pemicu baru: retest " + f_price(boLevel) + " bertahan atau tutup " + (boDir == 1 ? ">" : "<") + f_price(ladderTargetDisp) + "; lama batal" : ladderStage == 0 ? "1/3 bila uji ulang " + f_price(boLevel) + " bertahan tutup" + (ladderGateOk ? "" : " + " + ladderBlockTxt + " lepas") + "\nbatas " + str.tostring(ladderLimit) + " candle (umur " + ladderAgeTxt + "), lewat batal/WATCH" : ladderStage == 1 ? "Tambah 2/3 bila vol tutup ≥1.00x atau tutup " + (boDir == 1 ? ">" : "<") + f_price(ladderTargetDisp) + (ladderGateOk ? ", gerbang tetap" : " + " + ladderBlockTxt + " lepas") + "\nbatas " + str.tostring(ladderLimit) + " candle (umur " + ladderAgeTxt + "), lewat tahan 1/3" : ladderStage == 2 ? "Tambah 3/3 bila TF besar reclaim searah (" + htf1Name + "/" + htf2Name + ")" + (ladderGateOk ? ", gerbang tetap" : " + " + ladderBlockTxt + " lepas") + "\nbatas " + str.tostring(ladderLimit) + " candle (umur " + ladderAgeTxt + "), lewat tahan 2/3" : "Pegang 3/3; batal tutup " + (boDir == 1 ? "<" : ">") + f_price(boLevel) + "; target " + f_price(ladderTargetDisp) : siapBuyState ? "Tambah 2/3 bila vol tutup ≥1.00x atau tutup >" + f_price(nextRes) + "\nbatas " + str.tostring(ladderLimit) + " candle, lewat tahan 1/3" : siapSellState ? "Tambah 2/3 bila vol tutup ≥1.00x atau tutup <" + f_price(nextSup) + "\nbatas " + str.tostring(ladderLimit) + " candle, lewat tahan 1/3" : decision == "BUY" ? "Batal bila tutup < EMA200 " + f_price(ema200) + "; target " + f_price(nextRes) : decision == "SELL" ? "Batal bila tutup > EMA200 " + f_price(ema200) + "; target " + f_price(nextSup) : decision == "WATCH NAIK" ? "1/3 BUY bila tutup >" + f_price(nextRes) + " lalu retest bertahan; batas " + str.tostring(ladderLimit) + " candle, lewat batal/WATCH ulang" : decision == "WATCH TURUN" ? "1/3 SELL bila tutup <" + f_price(nextSup) + " lalu retest bertahan; batas " + str.tostring(ladderLimit) + " candle, lewat batal/WATCH ulang" : "1/3 BUY bila skor ≥55 + tutup >" + f_price(nextRes) + "; 1/3 SELL bila skor ≤45 + tutup <" + f_price(nextSup) + "\nbatas " + str.tostring(ladderLimit) + " candle"
-    syaratTxt := syaratTxt + (nearBottom ? "\nBottom sah bila tutup >" + f_price(boDir == -1 ? boLevel : nextRes) + " atau kap ≥4/5 + WT▲" : nearTop ? "\nPuncak sah bila tutup <" + f_price(boDir == 1 ? boLevel : nextSup) + " atau kap ≥4/5 + WT▼" : "")
-    f_row(4, "Syarat", syaratTxt, color.white, "Syarat berubah, bukan ramalan")
+    // ── v70 kartu aksi + narasi + checklist + kalau-maka ──────
+    // Pemetaan aksi eksplisit (lihat header v70). Semua dari TF
+    // penentu 1h/4h/1D candle tutup, sama di semua TF chart.
+    // Reclaim level breakdown oleh candle 1h TUTUP (mis. tutup
+    // >47.022) = syarat penentu terpenuhi: aksi wajib naik ke
+    // kuning SIAP — MENUNGGU RETEST, tidak diam di merah.
+    reclaim1h = not na(rec1h) and c1h > rec1h and code1h != -2
+    chk1 = code1h == 2 or code4h == 2 or reclaim1h
+    breakLvl = code4h == 2 ? lvl4h : code1h == 2 ? lvl1h : reclaim1h ? rec1h : na
+    // Retest bertahan terbukti: harga kembali menyentuh level
+    // (low candle tutup terakhir <= level+0,3%) dan tetap tutup
+    // di atasnya. Sekadar berada di atas level belum cukup hijau.
+    chk2 = chk1 and not na(breakLvl) and close > breakLvl and lowBar1h <= breakLvl * 1.003 and c1h > breakLvl
+    chk3 = vol1h >= 1.0
+    chk4 = code4h != -2 and code1d != -2
+    chk5 = mom1h >= 2
+    chkN = (chk1 ? 1 : 0) + (chk2 ? 1 : 0) + (chk3 ? 1 : 0) + (chk4 ? 1 : 0) + (chk5 ? 1 : 0)
+    chkKurang = ""
+    chkKurang += chk1 ? "" : "tembus/reclaim tertutup, "
+    chkKurang += chk2 ? "" : "retest bertahan, "
+    chkKurang += chk3 ? "" : "volume 1h, "
+    chkKurang += chk4 ? "" : "4h/1D aman, "
+    chkKurang += chk5 ? "" : "momentum 1h, "
+    chkKurang := chkKurang == "" ? "tidak ada" : str.substring(chkKurang, 0, str.length(chkKurang) - 2)
+    aksiGreen = chk1 and chk2 and chkN >= 4
+    aksiYellow = not aksiGreen and (chkN >= 3 or chk1)
+    sudahPegang = posMode == "Sudah pegang"
+    aksiKeluar = sudahPegang and code1h == -2 and code4h == -2
+    aksiTxt = sudahPegang ? aksiKeluar ? "🔴 KELUAR" : aksiGreen ? "🟢 TAMBAH 1/3" : "🟡 TAHAN" : aksiGreen ? "🟢 BUY 1/3 SEKARANG" : chk1 and not chk2 ? "🟡 SIAP — MENUNGGU RETEST" : aksiYellow ? "🟡 SIAP — syarat hampir lengkap" : "🔴 JANGAN ENTRY — TUNGGU"
+    aksiCol = aksiGreen and not aksiKeluar ? color.lime : aksiKeluar or (not sudahPegang and not aksiYellow and not aksiGreen) ? color.red : color.yellow
+    aksiEntry = close
+    aksiStop = aksiGreen and not na(breakLvl) ? breakLvl : low1h
+    aksiTarget = math.max(nz(hi4h, close), close + math.abs(close - aksiStop) * 2)
+    aksiSub = aksiGreen ? "entry ±" + f_price(aksiEntry) + " · stop tutup <" + f_price(aksiStop) + " · target " + f_price(aksiTarget) : aksiKeluar ? "breakdown tertutup 1h+4h · jangan tahan tanpa rencana" : chk1 and not chk2 and not sudahPegang ? "retest ±" + f_price(breakLvl) + " · entry rencana " + f_price(breakLvl) + "\nstop tutup <" + f_price(low1h) + " · target " + f_price(aksiTarget) + " · penentu 4h " + str.format_time(timenow - timenow % 14400000 + 14400000, "HH:mm", "Asia/Jakarta") : sudahPegang ? "jangan tambah · batal tutup <" + f_price(aksiStop) + " · syarat " + str.tostring(chkN) + "/5" : "ukuran nol · syarat " + str.tostring(chkN) + "/5\nkurang: " + chkKurang
+    f_rowBig(0, "AKSI · skala harian", aksiTxt + "\n" + aksiSub, aksiCol, "")
+    // Narasi kalimat (a) kondisi TF penentu
+    // Deskriptor 1D/1W vs tutup periode lalu (pdClose/pwClose,
+    // lookahead_on): Donchian/EMA TF besar na dari chart TF kecil.
+    trend1dN = na(pdClose) ? trend1d : close > pdClose ? 1 : -1
+    trend1wN = na(pwClose) ? (close < wvReclaim ? -1 : 1) : close > pwClose ? 1 : -1
+    narA = f_tfTxt("1h", code1h, lvl1h, trend1h, rej1h) + " · " + f_tfTxt("4h", code4h, lvl4h, trend4h, rej4h) + "\n" + f_tfTxt("1D", code1d, lvl1d, trend1dN, rej1d) + " · " + f_tfTxt("1W", code1w, lvl1w, trend1wN, rej1w) + "."
+    narB = aksiGreen ? "Syarat " + str.tostring(chkN) + "/5 terpenuhi: tembus/reclaim tertutup dan retest bertahan." : reclaim1h and not chk2 ? "1h tutup di atas " + f_price(rec1h) + ": reclaim terpenuhi, menunggu retest bertahan (" + str.tostring(chkN) + "/5)." : aksiKeluar ? "Breakdown tertutup 1h dan 4h bersamaan, struktur harian rusak." : sudahPegang ? "Belum ada alasan tambah (" + str.tostring(chkN) + "/5); kurang: " + chkKurang + "." : "Ukuran nol: " + str.tostring(chkN) + "/5 syarat; kurang: " + chkKurang + "."
+    lvlX = code1h == -2 ? lvl1h : hi1h
+    lvlKonf = hi4h
+    lvlBatal = low1h
+    next1h = timenow - timenow % 3600000 + 3600000
+    next4h = timenow - timenow % 14400000 + 14400000
+    mnt1h = math.max(math.round((next1h - timenow) / 60000), 0)
+    narC = "Berubah bila 1h tutup >" + f_price(lvlX) + " jam " + str.format_time(next1h, "HH:mm", "Asia/Jakarta") + " (±" + str.tostring(mnt1h) + " mnt);\nkonfirmasi 4h tutup >" + f_price(lvlKonf) + " jam " + str.format_time(next4h, "HH:mm", "Asia/Jakarta") + "; batal <" + f_price(lvlBatal) + "."
+    f_row(1, "NARASI", narA + "\n" + narB + "\n" + narC, aksiCol, "")
+    chkTxt = (chk1 ? "☑" : "☐") +  tembus/reclaim tertutup  " + (chk2 ? "☑" : "☐") + " retest bertahan\n" + (chk3 ? "☑" : "☐") + " vol tutup 1h " + str.tostring(vol1h, "#.00") + "x  " + (chk4 ? "☑" : "☐") + " 4h/1D aman\n" + (chk5 ? "☑" : "☐") + " momentum 1h " + str.tostring(mom1h) + "/3  =  " + str.tostring(chkN) + "/5"
+    f_row(2, "CHECKLIST", chkTxt, aksiCol, "")
+    kmTxt = "↑ 1h tutup >" + f_price(lvlX) + " → " + (aksiGreen ? "pertahankan/tambah sesuai kartu" : "siapkan BUY 1/3, tunggu bertahan") + "\n→ Ditolak di " + f_price(lvlX) + " → " + (sudahPegang ? "tahan, jangan tambah" : "jangan entry, tunggu tutup berikut") + "\n↓ Tutup <" + f_price(lvlBatal) + " → " + (sudahPegang ? "keluar/batal" : "batal, ukuran nol")
+    f_row(3, "KALAU-MAKA", kmTxt, color.yellow, "")
+    f_row(4, "Keputusan resmi", decision + " · skor resmi " + str.tostring(math.round(barstate.isconfirmed ? score : nz(score[1], score))) + " • berjalan " + str.tostring(math.round(score)) + "\n" + decisionNote + (barstate.isconfirmed ? "" : " · belum tutup"), decCol, "")
     f_row(5, "Tren/MTF", (trendBull ? "BULL" : trendBear ? "BEAR" : "NETRAL") + " | " + (htf1Bull ? "BULL" : htf1Bear ? "BEAR" : "NETRAL") + "/" + (htf2Bull ? "BULL" : htf2Bear ? "BEAR" : "NETRAL") + "\n" + mtfStrip, mtfBull ? color.lime : mtfBear ? color.red : color.yellow, mtfBull ? "TF besar searah naik" : mtfBear ? "TF besar searah turun" : "TF belum kompak")
     f_row(6, "ADX/Zona", str.tostring(math.round(adxVal)) + " " + regime + " | " + zoneName, adxVal < adxMin ? color.red : trendBear ? color.red : trendBull ? color.lime : color.yellow, adxVal >= 25 ? "Tren kuat: ikut arah" : adxVal >= adxMin ? "Tren ada: hati-hati" : "Chop: kecilkan atau skip")
     f_rowBig(7, "Volume", f_fmtVol(volNow) + "/" + f_fmtVol(volMA) + " BTC berjalan " + str.tostring(volRatioLive, "#.00") + "x pro-rata\nmentah " + str.tostring(volRatio, "#.00") + "x · tutup lalu " + str.tostring(nz(volRatio[1], volRatio), "#.00") + "x (gerbang resmi)", volRatioLive >= 1.0 ? color.lime : color.yellow, volStatus + " jalan | tutup " + str.tostring(nz(volRatio[1], volRatio), "#.00") + "x " + (nz(volRatio[1], volRatio) >= 1.5 ? "SPIKE" : nz(volRatio[1], volRatio) >= 1.0 ? "DI ATAS RATA-RATA" : nz(volRatio[1], volRatio) >= 0.7 ? "NORMAL" : "LEMAH") + (obvUp ? " OBV▲" : " OBV▼") + " | Rem " + str.tostring(brakeFreq100) + "/100" + (volClimax ? " | Klimaks!" : volTrendUp ? " | MA naik" : " | MA turun"))
