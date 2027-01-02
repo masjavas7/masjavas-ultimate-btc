@@ -211,6 +211,18 @@
 // lapisan baca skala harian, long-only (SELL resmi dibaca
 // JANGAN ENTRY bagi yang belum pegang, bukan short).
 //
+// v71 (mandat owner 2 Jan 2027 09:38 WIB, chart pattern):
+// HANYA double bottom + inverse H&S + cermin atasnya (double
+// top + H&S sbg penghambat long-only), pivot 5/5 deterministik
+// di TF penentu 1h/4h/1D, status membentuk/terkonfirmasi/
+// gagal/kedaluwarsa + neckline/target measured move/invalidasi
+// di baris Pola (gabung Tren Linear, total tetap 16/6 baris).
+// Pola MEMBENTUK tidak menaikkan skor/checklist/aksi; pola
+// bawah terkonfirmasi = konteks pendukung, pola atas
+// terkonfirmasi = penghambat eksplisit di narasi; bukan
+// pemicu buy sendiri sampai >=30 kejadian terjurnal
+// (pattern-journal.md di repo). Toggle garis pola default OFF.
+//
 // Mode tampilan (preset):
 //   Bersih      = EMA, SuperTrend, Pivot, VWAP, volume, zona volume S/R, zona sesi, dashboard
 //   Trader      = Bersih + PDH/PDL/PWH/PWL, EQ, divergensi
@@ -346,6 +358,9 @@ wvP4 = input.float(87364, "Wave P4 high 21 Sep 2026", minval=0, group=grpFund, d
 wvReclaim = input.float(55130, "Wave reclaim awal (weekly)", minval=0, group=grpFund, tooltip="Weekly close di atas ini = reclaim awal struktur turun; batal struktur penuh bila weekly close di atas P4.", display=display.none)
 ma200wManual = input.float(69035, "MA200 mingguan (manual 28 Des 2026)", minval=0, group=grpFund, tooltip="MA200 weekly tidak terbaca dari timeframe kecil di Pine; nilai manual bertanggal snapshot, jarak % dihitung live. Perbarui bersama tanggal snapshot.", display=display.none)
 quantumTxt = input.string("belum bisa bobol • proposal Jan 2027", "Status kuantum (manual bertanggal)", group=grpFund, tooltip="Status ancaman kuantum per tanggal snapshot. Konteks risiko ekor, bukan sinyal.", display=display.none)
+
+grpPattern = "14. Chart Pattern (konteks, bukan pemicu)"
+inPatternLines = input.bool(false, "Garis pola (neckline/target/invalidasi 4h)", group=grpPattern, tooltip="Default OFF. Menampilkan neckline, target measured move, invalidasi pola terkuat 4h. Pola membentuk tidak mengubah skor/checklist/aksi.")
 inFundLines = input.bool(false, "Garis level fundamental di chart", group=grpFund, tooltip="Default OFF agar chart tidak ramai. ON = garis ETF/Strategy/miner/realized + label kecil di kanan.", display=display.none)
 f_pos(txt) =>
     txt == "Kiri Atas" ? position.top_left : txt == "Kanan Bawah" ? position.bottom_right : txt == "Kiri Bawah" ? position.bottom_left : txt == "Tengah Atas" ? position.top_center : txt == "Tengah Bawah" ? position.bottom_center : position.top_right
@@ -1547,6 +1562,74 @@ f_penentu() =>
 [code4h, lvl4h, hi4h, lo4h, vol4h, mom4h, trend4h, low4h, rej4h, c4h, lowBar4h, rec4h] = request.security(syminfo.tickerid, "240", f_penentu())
 [code1d, lvl1d, hi1d, lo1d, vol1d, mom1d, trend1d, low1d, rej1d, c1d, lowBar1d, rec1d] = request.security(syminfo.tickerid, "D", f_penentu())
 [code1w, lvl1w, hi1w, lo1w, vol1w, mom1w, trend1w, low1w, rej1w, c1w, lowBar1w, rec1w] = request.security(syminfo.tickerid, "W", f_penentu())
+// v71 chart pattern deterministik: pivot 5/5 terkonfirmasi,
+// pola dari pivot terakhir. Kode: 11/12/13/14 = double bottom
+// membentuk/terkonfirmasi/gagal/kedaluwarsa; 21-24 inverse
+// H&S; negatif = cermin atas (double top -11.., H&S -21..);
+// 0 = tidak ada pola sah. Konfirmasi = close candle TUTUP
+// menembus neckline. Tanpa array/var: valuewhen pivot.
+f_pattern() =>
+    ph = ta.pivothigh(high, 5, 5)
+    pl = ta.pivotlow(low, 5, 5)
+    h0 = ta.valuewhen(not na(ph), ph, 0)
+    h1 = ta.valuewhen(not na(ph), ph, 1)
+    h2 = ta.valuewhen(not na(ph), ph, 2)
+    hb0 = ta.valuewhen(not na(ph), bar_index - 5, 0)
+    hb1 = ta.valuewhen(not na(ph), bar_index - 5, 1)
+    l0 = ta.valuewhen(not na(pl), pl, 0)
+    l1 = ta.valuewhen(not na(pl), pl, 1)
+    l2 = ta.valuewhen(not na(pl), pl, 2)
+    lb0 = ta.valuewhen(not na(pl), bar_index - 5, 0)
+    lb1 = ta.valuewhen(not na(pl), bar_index - 5, 1)
+    lb2 = ta.valuewhen(not na(pl), bar_index - 5, 2)
+    c1 = close[1]
+    // Double bottom: dua low mirip, neckline high di antaranya
+    dbNeck = hb0 > lb1 and hb0 < lb0 ? h0 : hb1 > lb1 and hb1 < lb0 ? h1 : na
+    dbOk = not na(dbNeck) and lb0 - lb1 >= 8 and math.abs(l0 / l1 - 1) <= 0.04 and dbNeck / math.min(l0, l1) - 1 >= 0.025
+    dbInv = math.min(l0, l1)
+    dbCode = not dbOk ? 0 : c1 < dbInv * 0.998 ? 13 : c1 > dbNeck ? 12 : bar_index - lb0 > 60 ? 14 : 11
+    // Inverse H&S: head (l1) terendah, bahu l2/l0 mirip
+    ihNeck = math.max(nz(h0, 0), nz(h1, 0))
+    ihOk = not na(l2) and lb0 - lb2 >= 16 and l1 < math.min(l0, l2) * 0.985 and math.abs(l0 / l2 - 1) <= 0.06 and ihNeck / l1 - 1 >= 0.03 and hb0 > lb2
+    ihCode = not ihOk ? 0 : c1 < l1 * 0.998 ? 23 : c1 > ihNeck ? 22 : bar_index - lb0 > 60 ? 24 : 21
+    // Cermin atas: double top + H&S (penghambat long-only)
+    dtNeck = lb0 > hb1 and lb0 < hb0 ? l0 : na
+    dtOk = not na(dtNeck) and hb0 - hb1 >= 8 and math.abs(h0 / h1 - 1) <= 0.04 and math.max(h0, h1) / dtNeck - 1 >= 0.025
+    dtInv = math.max(h0, h1)
+    dtCode = not dtOk ? 0 : c1 > dtInv * 1.002 ? -13 : c1 < dtNeck ? -12 : bar_index - hb0 > 60 ? -14 : -11
+    hsNeck = math.min(nz(l0, 1e9), nz(l1, 1e9))
+    hsOk = not na(h2) and hb0 - ta.valuewhen(not na(ph), bar_index - 5, 2) >= 16 and h1 > math.max(h0, h2) * 1.015 and math.abs(h0 / h2 - 1) <= 0.06 and h1 / hsNeck - 1 >= 0.03
+    hsCode = not hsOk ? 0 : c1 > h1 * 1.002 ? -23 : c1 < hsNeck ? -22 : bar_index - hb0 > 60 ? -24 : -21
+    // Prioritas: terkonfirmasi > membentuk > gagal/kedaluwarsa;
+    // IH&S/H&S (3 pivot) di atas double bila sama-sama aktif.
+    pick = ihCode == 22 or ihCode == 21 ? ihCode : hsCode == -22 or hsCode == -21 ? hsCode : dbCode == 12 or dbCode == 11 ? dbCode : dtCode == -12 or dtCode == -11 ? dtCode : ihCode != 0 ? ihCode : hsCode != 0 ? hsCode : dbCode != 0 ? dbCode : dtCode
+    neck = math.abs(pick) >= 21 and pick > 0 ? ihNeck : pick <= -21 ? hsNeck : pick > 0 ? dbNeck : pick < 0 ? dtNeck : na
+    inv = pick >= 21 ? l1 : pick <= -21 ? h1 : pick > 0 ? dbInv : pick < 0 ? dtInv : na
+    tgt = na(neck) or na(inv) ? na : pick > 0 ? neck + (neck - inv) : neck - (inv - neck)
+    [pick, neck, tgt, inv]
+[pat1h, patNeck1h, patTgt1h, patInv1h] = request.security(syminfo.tickerid, "60", f_pattern())
+[pat4h, patNeck4h, patTgt4h, patInv4h] = request.security(syminfo.tickerid, "240", f_pattern())
+[pat1d, patNeck1d, patTgt1d, patInv1d] = request.security(syminfo.tickerid, "D", f_pattern())
+f_patTxt(nm, code, neck, tgt, inv) =>
+    st = math.abs(code) % 10
+    nmPola = math.abs(code) >= 21 ? code > 0 ? "InvH&S" : "H&S" : code > 0 ? "DoubleBottom" : "DoubleTop"
+    stTxt = st == 1 ? "membentuk" : st == 2 ? "TERKONFIRMASI" : st == 3 ? "gagal" : "kedaluwarsa"
+    code == 0 ? nm + " tidak ada pola sah" : nm + " " + nmPola + " " + stTxt + " neck " + str.tostring(math.round(neck), "#,###") + " tgt " + str.tostring(math.round(tgt), "#,###") + " batal " + (code > 0 ? "<" : ">") + str.tostring(math.round(inv), "#,###")
+patBlockTop = pat1h == -12 or pat1h == -22 or pat4h == -12 or pat4h == -22 or pat1d == -12 or pat1d == -22
+patSupBot = pat1h == 12 or pat1h == 22 or pat4h == 12 or pat4h == 22 or pat1d == 12 or pat1d == 22
+// Toggle garis pola 4h (default OFF), satu set terkelola.
+var line patNeckLine = na
+var line patTgtLine = na
+var line patInvLine = na
+if barstate.islast
+    line.delete(patNeckLine)
+    line.delete(patTgtLine)
+    line.delete(patInvLine)
+    if inPatternLines and pat4h != 0 and not na(patNeck4h)
+        patNeckLine := line.new(bar_index - 60, patNeck4h, bar_index + 15, patNeck4h, color=color.new(color.aqua, 0), style=line.style_dashed)
+        patTgtLine := line.new(bar_index - 60, patTgt4h, bar_index + 15, patTgt4h, color=color.new(color.lime, 20), style=line.style_dotted)
+        patInvLine := line.new(bar_index - 60, patInv4h, bar_index + 15, patInv4h, color=color.new(color.red, 20), style=line.style_dotted)
+
 // v68 label kecil tembus berjalan di candle berjalan (pengganti
 // alert): muncul saat tembus berjalan belum/berlawanan resmi,
 // hilang sendiri bila harga balik. Satu label terkelola.
@@ -1866,8 +1949,9 @@ if showDash and barstate.islast
     next4h = timenow - timenow % 14400000 + 14400000
     mnt1h = math.max(math.round((next1h - timenow) / 60000), 0)
     narC = "Berubah bila 1h tutup >" + f_price(lvlX) + " jam " + str.format_time(next1h, "HH:mm", "Asia/Jakarta") + " (±" + str.tostring(mnt1h) + " mnt);\nkonfirmasi 4h tutup >" + f_price(lvlKonf) + " jam " + str.format_time(next4h, "HH:mm", "Asia/Jakarta") + "; batal <" + f_price(lvlBatal) + "."
+    narB := narB + (patBlockTop ? " Penghambat: pola atas terkonfirmasi." : patSupBot ? " Pendukung: pola bawah terkonfirmasi (konteks, bukan pemicu)." : "")
     f_row(1, "NARASI", narA + "\n" + narB + "\n" + narC, aksiCol, "")
-    chkTxt = (chk1 ? "☑" : "☐") +  tembus/reclaim tertutup  " + (chk2 ? "☑" : "☐") + " retest bertahan\n" + (chk3 ? "☑" : "☐") + " vol tutup 1h " + str.tostring(vol1h, "#.00") + "x  " + (chk4 ? "☑" : "☐") + " 4h/1D aman\n" + (chk5 ? "☑" : "☐") + " momentum 1h " + str.tostring(mom1h) + "/3  =  " + str.tostring(chkN) + "/5"
+    chkTxt = (chk1 ? "☑" : "☐") + " tembus/reclaim tertutup  " + (chk2 ? "☑" : "☐") + " retest bertahan\n" + (chk3 ? "☑" : "☐") + " vol tutup 1h " + str.tostring(vol1h, "#.00") + "x  " + (chk4 ? "☑" : "☐") + " 4h/1D aman\n" + (chk5 ? "☑" : "☐") + " momentum 1h " + str.tostring(mom1h) + "/3  =  " + str.tostring(chkN) + "/5"
     f_row(2, "CHECKLIST", chkTxt, aksiCol, "")
     kmTxt = "↑ 1h tutup >" + f_price(lvlX) + " → " + (aksiGreen ? "pertahankan/tambah sesuai kartu" : "siapkan BUY 1/3, tunggu bertahan") + "\n→ Ditolak di " + f_price(lvlX) + " → " + (sudahPegang ? "tahan, jangan tambah" : "jangan entry, tunggu tutup berikut") + "\n↓ Tutup <" + f_price(lvlBatal) + " → " + (sudahPegang ? "keluar/batal" : "batal, ukuran nol")
     f_row(3, "KALAU-MAKA", kmTxt, color.yellow, "")
@@ -1919,7 +2003,7 @@ if showDash and barstate.islast
     linDistPct = not na(linEnd) and linEnd > 0 ? (close - linEnd) / linEnd * 100 : 0.0
     linTxt = not inLin ? "Mati (grup 12)" : linDirTxt + " " + (linSlopePct >= 0 ? "+" : "") + str.tostring(linSlopePct, "#.000") + "%/bar · R² " + str.tostring(linR2, "#.00") + "\nharga " + (close >= nz(linEnd, close) ? "di atas" : "di bawah") + " garis " + (linDistPct >= 0 ? "+" : "") + str.tostring(linDistPct, "#.0") + "%" + (linR2 < 0.30 ? " · fit lemah" : "")
     linNoteTxt = not inLin ? "Konteks, bukan pemicu" : linR2 < 0.30 ? "fit lemah, jangan baca tren" : "Konteks, bukan pemicu entry"
-    f_row(13, "Tren Linear", linTxt, not inLin ? color.white : linDirTxt == "Naik" ? color.lime : linDirTxt == "Turun" ? color.red : color.yellow, linNoteTxt)
+    f_row(13, "Pola/Linear", f_patTxt("1h", pat1h, patNeck1h, patTgt1h, patInv1h) + "\n" + f_patTxt("4h", pat4h, patNeck4h, patTgt4h, patInv4h) + "\n" + f_patTxt("1D", pat1d, patNeck1d, patTgt1d, patInv1d) + " · Linear " + linDirTxt, patBlockTop ? color.red : patSupBot ? color.lime : color.yellow, linNoteTxt)
     // v69 baris 14-15 (ringkas): Siklus/Wave gabungan + Fundamental
     phaseTxt = na(daysPeak) or na(ddAthPct) ? "fase belum terbaca" : daysPeak > 406 and ddAthPct <= -60 ? "AKHIR BEAR/ZONA DASAR" : daysPeak > 180 and ddAthPct <= -40 ? "BEAR LANJUT" : ddAthPct >= -20 ? "DEKAT PUNCAK" : "TRANSISI"
     // Uji aturan Elliott impuls turun 1-5 dari anchor pivot:
