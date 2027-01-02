@@ -4,6 +4,21 @@ Riwayat versi indikator dan skill. README hanya menggambarkan versi kini;
 semua catatan rilis lama dipindah utuh ke sini pada 28 Des 2026 tanpa
 mengubah isinya. Rilis berikutnya cukup menambah satu entri di atas.
 
+## v71 (2 Jan 2027) — chart pattern konteks
+
+Mandat owner 09:38 WIB sesudah v70 dinilai: double bottom +
+inverse H&S + cermin atasnya (double top + H&S penghambat
+long-only), pivot 5/5 deterministik 1h/4h/1D, status
+membentuk/terkonfirmasi/gagal/kedaluwarsa + neckline/target
+measured move/invalidasi di baris Pola/Linear (total tetap
+16/6 baris). Pola membentuk tidak menaikkan skor/checklist/
+aksi; terkonfirmasi = konteks/penghambat narasi, bukan pemicu
+sampai ≥30 kejadian di pattern-journal.md. Toggle garis pola
+grup 14 default OFF. Terpasang editor 151 compile bersih;
+pola kini 4h DoubleBottom gagal neck 49.300, 1h/1D tidak ada
+pola sah; aksi kuning 3/5 utuh. Catatan: chart 5m baris pola
+4h tampil tidak ada (inkonsistensi request.security).
+
 ## v70 (2 Jan 2027) — kartu aksi + narasi + checklist
 
 Mandat owner 08:15 WIB: indikator tidak bisa menjelaskan seperti
